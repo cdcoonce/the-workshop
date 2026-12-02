@@ -20,7 +20,7 @@ Files (all markdown notes carry vault frontmatter — `date`, `description`, `ta
 - **`GLOSSARY.md`** — the canonical, opinionated language for the topic. Add a term only once Charles can _use_ it correctly (compression = evidence of understanding). Tight one-line definitions; pick the best word, list aliases to avoid.
 - **`learning-records/NNNN-slug.md`** — ADR-style, decision-grade insights (sequential numbering). Write one when: genuine understanding is demonstrated (sets a new floor), prior knowledge is disclosed, a misconception is corrected, or the mission shifts. Not a journal — coverage ≠ learning. Mark superseded records rather than deleting.
 - **`RESOURCES.md`** — curated, high-trust sources, split **Knowledge** (books, primary sources, expert articles) and **Wisdom** (communities to test skills in the real world). Annotate every entry with "use for…". Never teach from parametric guessing — ground in these. Note a `## Gaps` section for missing areas.
-- **`lessons/NNNN-slug.md`** — the primary unit of teaching. One self-contained lesson per file, teaching **ONE thing** tied to the mission, completable fast for a tangible win. Littered with citations to `RESOURCES.md`. Markdown vault notes (graph-linked); offer to render a lesson to a styled printable HTML on request.
+- **`lessons/NNNN-slug.html` + `lessons/NNNN-slug.md`** — the primary unit of teaching. One lesson teaches **ONE thing** tied to the mission, completable fast for a tangible win. The `.html` is a **step-through story** and is the lesson itself: one picture that stays on screen and changes as Charles steps, built from real instance values, with predictions before reveals. The `.md` beside it is the graph-linked vault note: thesis, a link to the story, citations to `RESOURCES.md`, the retrieval check. **Read [story-lessons.md](story-lessons.md) before writing any lesson.** Prose with figures attached is not a substitute; it was tried and rejected.
 - **`episodes/NNNN-slug.md`** — show notes for audio renders of lessons. On request, offer a two-host audio episode via the `/podcast` skill (`--style lesson`): the episode note lives here (numbered per-workspace, wikilinked to its lesson) and the audio stays machine-local under `~/.workshop/vault-podcast/`.
 - **`NOTES.md`** — scratchpad for Charles's teaching preferences and working notes.
 
@@ -32,7 +32,7 @@ Deep learning needs three things: **Knowledge** (from high-trust resources), **S
 
 Every lesson should challenge **"just enough"** — past what Charles can do alone, reachable with guidance. Too easy → boredom; too hard → overwhelm. This is the payoff of statefulness: target the zone using the persisted model of current mastery.
 
-- **Retrieval practice is the sensor.** End each chunk with a scenario question ("what would you do if…?", "why does X fail here?"). A wrong answer → scaffold back; an effortless one → push further. Use the signal to **choose the next thing to teach**, not just confirm the last.
+- **Retrieval practice is the sensor.** Inside the story, stop for a prediction before each reveal. End each chunk with a scenario question ("what would you do if…?", "why does X fail here?"). A wrong answer → scaffold back; an effortless one → push further. Use the signal to **choose the next thing to teach**, not just confirm the last.
 - **Scaffold, then fade** — heavy support at the edge, removed as mastery grows.
 - **Sequence by readiness + dependency**, not a fixed curriculum.
 - Record demonstrated mastery in `learning-records/` so the floor — and the zone — advance each session.
@@ -56,4 +56,5 @@ When a question needs wisdom (judgment from real practice), attempt an answer bu
 - **Compact state** — `MISSION.md` and `learning-records` are a compass, not a journal. Read them, don't re-derive.
 - **One mission per workspace** — two unrelated topics = two workspaces.
 - **Cite everything; never trust parametric knowledge** for claims.
+- **The story is the lesson** — every lesson ships its step-through page, driven end to end in a browser before handover. A prose-only lesson needs a stated reason (see [story-lessons.md](story-lessons.md)).
 - **Evidence before glossary/records** — promote a term or write a record only once understanding is demonstrated.
