@@ -151,6 +151,7 @@ def test_regular_file_checkout_is_checkout_missing(afk_inbox, tmp_path):
     a_file.write_text("x")
     _write(tmp_path, f'afk_checkout = "{a_file}"\n')
     result, runner = _run(afk_inbox, tmp_path)
+    assert result.kind == "unknown"
     assert result.text == "afk inbox unknown: checkout missing"
     assert runner.calls == []
 
@@ -194,6 +195,22 @@ def test_runner_exceptions(afk_inbox, tmp_path, raises, cause):
     assert result.text == f"afk inbox unknown: {cause}"
     assert len(runner.calls) == 1
     assert "MARKER" not in result.text
+
+
+def test_timeout_is_not_retried_even_if_a_retry_would_succeed(afk_inbox, tmp_path):
+    _valid(tmp_path)
+    calls = []
+
+    def runner(*args, **kwargs):
+        calls.append((args, kwargs))
+        if len(calls) == 1:
+            raise subprocess.TimeoutExpired(cmd="x", timeout=1)
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    result = afk_inbox.fetch(home=tmp_path, runner=runner)
+    assert result.kind == "unknown"
+    assert result.text == "afk inbox unknown: timed out"
+    assert len(calls) == 1
 
 
 def test_nonzero_returncode_is_failed_and_leaks_nothing(afk_inbox, tmp_path):
@@ -252,6 +269,7 @@ def test_digest_unknown_line_has_no_pointer(afk_inbox, tmp_path):
 def test_unknown_result_hook_lines(afk_inbox, tmp_path):
     _valid(tmp_path)
     result, _ = _run(afk_inbox, tmp_path, raises=subprocess.TimeoutExpired(cmd="x", timeout=1))
+    assert result.kind == "unknown"
     assert afk_inbox.hook_lines(result) == ["## afk inbox", "afk inbox unknown: timed out"]
 
 
