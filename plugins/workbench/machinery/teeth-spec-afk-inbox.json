@@ -20,7 +20,7 @@
     "-p",
     "no:cacheprovider",
     "tests/test_afk_inbox.py",
-    "../../../tests/test_machinery_vendor_tools.py::TestVendorMap::test_covers_engine_tree_exactly"
+    "../../../tests/test_machinery_vendor_tools.py"
   ],
   "collect_command": [
     "uv",
@@ -43,7 +43,7 @@
     "no:cacheprovider",
     "--collect-only",
     "tests/test_afk_inbox.py",
-    "../../../tests/test_machinery_vendor_tools.py::TestVendorMap::test_covers_engine_tree_exactly"
+    "../../../tests/test_machinery_vendor_tools.py"
   ],
   "mutants": [
     {
@@ -278,11 +278,11 @@
       "replace": "if __name__ == \"__main__\":\n    pass"
     },
     {
-      "label": "33 vendor map lists the module (entry removed)",
+      "label": "33 vendor map lists the module (entry no longer maps the module source)",
       "file": "vendor-map.json",
       "oracle": "real",
-      "find": "    {\n      \"kind\": \"file\",\n      \"source\": \"engine/afk_inbox.py\",\n      \"target\": \".claude/scripts/afk_inbox.py\"\n    },\n",
-      "replace": ""
+      "find": "\"source\": \"engine/afk_inbox.py\",",
+      "replace": "\"source\": \"engine/afk_inbox_unmapped.py\","
     },
     {
       "label": "34 [control] home default is Path.home() alone",
@@ -292,6 +292,13 @@
       "why": "On POSIX Path.home() reads HOME first, so dropping the explicit os.environ.get('HOME') or ... is equivalent whenever HOME is set (every test sets it); it would differ only with HOME set to the empty string or on Windows, which no test or machine here uses.",
       "find": "Path(os.environ.get(\"HOME\") or Path.home())",
       "replace": "Path(Path.home())"
+    },
+    {
+      "label": "35 unknown flag exits 2 (argparse replaced by parse_known_args)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "args = parser.parse_args(argv)",
+      "replace": "args = parser.parse_known_args(argv)[0]"
     }
   ]
 }
