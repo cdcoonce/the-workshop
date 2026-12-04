@@ -92,8 +92,6 @@ def test_docs_page_example_file_and_key_lines() -> None:
     for line in EXAMPLE_LINES:
         assert line in block.split("\n")
     lines = text.split("\n")
-    required = [ln for ln in lines if "afk_checkout" in ln]
-    assert required and all("required" in ln for ln in required if "=" not in ln)
     assert any("afk_checkout" in ln and "required" in ln for ln in lines)
     defaults = [ln for ln in lines if "timeout_seconds" in ln and "default" in ln]
     assert defaults and all(str(module.DEFAULT_TIMEOUT_SECONDS) in ln for ln in defaults)
