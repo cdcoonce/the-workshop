@@ -75,6 +75,13 @@
       "replace": "    if completed.returncode != 0:\n        completed = runner([\"uv\"], capture_output=True, text=True, check=False, timeout=timeout)\n        return _unknown(\"failed\")"
     },
     {
+      "label": "4b runner called once after a timeout (second call after TimeoutExpired)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "double",
+      "find": "    except subprocess.TimeoutExpired:\n        return _unknown(\"timed out\")",
+      "replace": "    except subprocess.TimeoutExpired:\n        completed = runner([\"uv\"], capture_output=True, text=True, check=False, timeout=timeout)\n        return _unknown(\"timed out\")"
+    },
+    {
       "label": "5 unknown outcomes have kind unknown (kind digest, text unchanged)",
       "file": "engine/afk_inbox.py",
       "oracle": "real",
