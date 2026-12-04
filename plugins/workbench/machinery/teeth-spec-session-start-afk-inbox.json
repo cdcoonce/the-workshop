@@ -1,0 +1,157 @@
+{
+  "runner": "pytest",
+  "test_command": [
+    "uv",
+    "run",
+    "--with",
+    "pytest",
+    "--with",
+    "hypothesis",
+    "--with",
+    "numpy",
+    "--with",
+    "pyyaml",
+    "--with",
+    "graphmark>=0.11,<0.12",
+    "python",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_session_start_afk_inbox.py",
+    "tests/test_session_start_ownership.py"
+  ],
+  "collect_command": [
+    "uv",
+    "run",
+    "--with",
+    "pytest",
+    "--with",
+    "hypothesis",
+    "--with",
+    "numpy",
+    "--with",
+    "pyyaml",
+    "--with",
+    "graphmark>=0.11,<0.12",
+    "python",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--collect-only",
+    "tests/test_session_start_afk_inbox.py",
+    "tests/test_session_start_ownership.py"
+  ],
+  "mutants": [
+    {
+      "label": "1 inbox block is its own try (moved inside the gardener try)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "            lines.append(summary)\n    except Exception:\n        pass  # fail-soft: never break session-start for gardener output\n\n    # afk inbox section. Its own try: a failure here, or in the gardener block\n    # above, must never drop the other or break session start.\n    try:\n        from afk_inbox import fetch, hook_lines  # noqa: PLC0415\n",
+      "replace": "            lines.append(summary)\n        from afk_inbox import fetch, hook_lines  # noqa: PLC0415\n"
+    },
+    {
+      "label": "2 section appears at all (whole inbox block deleted)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "\n    # afk inbox section. Its own try: a failure here, or in the gardener block\n    # above, must never drop the other or break session start.\n    try:\n        from afk_inbox import fetch, hook_lines  # noqa: PLC0415\n        inbox_lines = hook_lines(fetch())\n        if inbox_lines:\n            lines.append(\"\")\n            lines.extend(inbox_lines)\n    except Exception:\n        pass  # fail-soft: the inbox section must never break session start\n",
+      "replace": ""
+    },
+    {
+      "label": "3 raising fetch never breaks session start (except ImportError only)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "    except Exception:\n        pass  # fail-soft: the inbox section must never break session start\n",
+      "replace": "    except ImportError:\n        pass  # fail-soft: the inbox section must never break session start\n"
+    },
+    {
+      "label": "4 import failure is swallowed (import hoisted above the try)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "    try:\n        from afk_inbox import fetch, hook_lines  # noqa: PLC0415\n",
+      "replace": "    from afk_inbox import fetch, hook_lines  # noqa: PLC0415\n    try:\n"
+    },
+    {
+      "label": "5 raising hook_lines is swallowed (hook_lines called outside the try)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "        inbox_lines = hook_lines(fetch())\n        if inbox_lines:\n            lines.append(\"\")\n            lines.extend(inbox_lines)\n    except Exception:\n        pass  # fail-soft: the inbox section must never break session start\n",
+      "replace": "        _fetched = fetch()\n    except Exception:\n        _fetched = None\n    inbox_lines = hook_lines(_fetched) if _fetched is not None else []\n    if inbox_lines:\n        lines.append(\"\")\n        lines.extend(inbox_lines)\n"
+    },
+    {
+      "label": "6 blank line separates the section (no blank appended)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "            lines.append(\"\")\n            lines.extend(inbox_lines)\n",
+      "replace": "            lines.extend(inbox_lines)\n"
+    },
+    {
+      "label": "7 nothing added when nothing to show (blank appended unconditionally)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "        if inbox_lines:\n            lines.append(\"\")\n            lines.extend(inbox_lines)\n",
+      "replace": "        lines.append(\"\")\n        lines.extend(inbox_lines)\n"
+    },
+    {
+      "label": "8 only hook_lines output is shown (raw fetch text split into lines)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "inbox_lines = hook_lines(fetch())",
+      "replace": "inbox_lines = fetch().text.splitlines()"
+    },
+    {
+      "label": "9 fetch is called with no arguments (fetch(None))",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "inbox_lines = hook_lines(fetch())",
+      "replace": "inbox_lines = hook_lines(fetch(None))"
+    },
+    {
+      "label": "10 fetch is called exactly once (called twice)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "inbox_lines = hook_lines(fetch())",
+      "replace": "inbox_lines = hook_lines(fetch()) if fetch() else []"
+    },
+    {
+      "label": "11 section comes after the gardener line (inbox block above gardener block)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "    # Surface gardener queue if non-empty (one-line pointer only — keep context lean).\n    try:\n        from graph_gardener import queue_summary  # noqa: PLC0415\n        gardener_ctx = read_vault_context(vault_root)\n        summary = queue_summary(vault_root, gardener_ctx)\n        if summary:\n            lines.append(\"\")\n            lines.append(summary)\n    except Exception:\n        pass  # fail-soft: never break session-start for gardener output\n\n    # afk inbox section. Its own try: a failure here, or in the gardener block\n    # above, must never drop the other or break session start.\n    try:\n        from afk_inbox import fetch, hook_lines  # noqa: PLC0415\n        inbox_lines = hook_lines(fetch())\n        if inbox_lines:\n            lines.append(\"\")\n            lines.extend(inbox_lines)\n    except Exception:\n        pass  # fail-soft: the inbox section must never break session start\n",
+      "replace": "    # afk inbox section. Its own try: a failure here, or in the gardener block\n    # above, must never drop the other or break session start.\n    try:\n        from afk_inbox import fetch, hook_lines  # noqa: PLC0415\n        inbox_lines = hook_lines(fetch())\n        if inbox_lines:\n            lines.append(\"\")\n            lines.extend(inbox_lines)\n    except Exception:\n        pass  # fail-soft: the inbox section must never break session start\n\n    # Surface gardener queue if non-empty (one-line pointer only — keep context lean).\n    try:\n        from graph_gardener import queue_summary  # noqa: PLC0415\n        gardener_ctx = read_vault_context(vault_root)\n        summary = queue_summary(vault_root, gardener_ctx)\n        if summary:\n            lines.append(\"\")\n            lines.append(summary)\n    except Exception:\n        pass  # fail-soft: never break session-start for gardener output\n"
+    },
+    {
+      "label": "12 section identical for every source (gated on source == startup)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "    # afk inbox section. Its own try: a failure here, or in the gardener block\n    # above, must never drop the other or break session start.\n    try:\n        from afk_inbox import fetch, hook_lines  # noqa: PLC0415\n        inbox_lines = hook_lines(fetch())\n        if inbox_lines:\n            lines.append(\"\")\n            lines.extend(inbox_lines)\n    except Exception:\n        pass  # fail-soft: the inbox section must never break session start\n",
+      "replace": "    if source == \"startup\":\n        # afk inbox section. Its own try: a failure here, or in the gardener block\n        # above, must never drop the other or break session start.\n        try:\n            from afk_inbox import fetch, hook_lines  # noqa: PLC0415\n            inbox_lines = hook_lines(fetch())\n            if inbox_lines:\n                lines.append(\"\")\n                lines.extend(inbox_lines)\n        except Exception:\n            pass  # fail-soft: the inbox section must never break session start\n"
+    },
+    {
+      "label": "13 unknown line shown without a pointer (pointer always appended)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "            lines.extend(inbox_lines)\n",
+      "replace": "            lines.extend(inbox_lines)\n            lines.append(\"Run /standup for the items.\")\n"
+    },
+    {
+      "label": "14 section is last in the context (inserted at the front)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "            lines.append(\"\")\n            lines.extend(inbox_lines)\n",
+      "replace": "            lines[0:0] = inbox_lines + [\"\"]\n"
+    },
+    {
+      "label": "15 [control] import form (import afk_inbox, call through the module)",
+      "file": "engine/session-start.py",
+      "oracle": "real",
+      "find": "        from afk_inbox import fetch, hook_lines  # noqa: PLC0415\n        inbox_lines = hook_lines(fetch())\n",
+      "replace": "        import afk_inbox  # noqa: PLC0415\n        inbox_lines = afk_inbox.hook_lines(afk_inbox.fetch())\n",
+      "expect": "survived",
+      "why": "The same module object is read at call time, so the replaced attributes are seen either way; inert on every path the suite reaches."
+    }
+  ]
+}
