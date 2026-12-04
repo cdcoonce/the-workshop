@@ -1,0 +1,304 @@
+{
+  "runner": "pytest",
+  "test_command": [
+    "uv",
+    "run",
+    "--with",
+    "pytest",
+    "--with",
+    "hypothesis",
+    "--with",
+    "numpy",
+    "--with",
+    "pyyaml",
+    "--with",
+    "graphmark>=0.11,<0.12",
+    "python",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_afk_inbox.py",
+    "../../../tests/test_machinery_vendor_tools.py"
+  ],
+  "collect_command": [
+    "uv",
+    "run",
+    "--with",
+    "pytest",
+    "--with",
+    "hypothesis",
+    "--with",
+    "numpy",
+    "--with",
+    "pyyaml",
+    "--with",
+    "graphmark>=0.11,<0.12",
+    "python",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--collect-only",
+    "tests/test_afk_inbox.py",
+    "../../../tests/test_machinery_vendor_tools.py"
+  ],
+  "mutants": [
+    {
+      "label": "1 config decode error is config unreadable (UnicodeDecodeError escapes)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):",
+      "replace": "except (OSError, tomllib.TOMLDecodeError):"
+    },
+    {
+      "label": "2 config validation precedes checkout check (dir check moved before timeout validation)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    timeout = data.get(\"timeout_seconds\", DEFAULT_TIMEOUT_SECONDS)\n",
+      "replace": "    if not Path(checkout).is_dir():\n        return checkout, DEFAULT_TIMEOUT_SECONDS\n    timeout = data.get(\"timeout_seconds\", DEFAULT_TIMEOUT_SECONDS)\n"
+    },
+    {
+      "label": "3 any OSError from the runner is failed (catch only FileNotFoundError, PermissionError)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    except OSError:\n        return _unknown(\"failed\")",
+      "replace": "    except (FileNotFoundError, PermissionError):\n        return _unknown(\"failed\")"
+    },
+    {
+      "label": "4 runner called once, no retry (second call after non-zero return code)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "double",
+      "find": "    if completed.returncode != 0:\n        return _unknown(\"failed\")",
+      "replace": "    if completed.returncode != 0:\n        completed = runner([\"uv\"], capture_output=True, text=True, check=False, timeout=timeout)\n        return _unknown(\"failed\")"
+    },
+    {
+      "label": "4b runner called once after a timeout (second call after TimeoutExpired)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "double",
+      "find": "    except subprocess.TimeoutExpired:\n        return _unknown(\"timed out\")",
+      "replace": "    except subprocess.TimeoutExpired:\n        completed = runner([\"uv\"], capture_output=True, text=True, check=False, timeout=timeout)\n        return _unknown(\"timed out\")"
+    },
+    {
+      "label": "5 unknown outcomes have kind unknown (kind digest, text unchanged)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    return InboxResult(\"unknown\", f\"afk inbox unknown: {cause}\")",
+      "replace": "    return InboxResult(\"digest\", f\"afk inbox unknown: {cause}\")"
+    },
+    {
+      "label": "6 no config gives off, not config unreadable",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "        return InboxResult(\"off\", \"\")",
+      "replace": "        return _unknown(\"config unreadable\")"
+    },
+    {
+      "label": "7 relative afk_checkout rejected (is_absolute dropped)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "if not isinstance(checkout, str) or not Path(checkout).is_absolute():",
+      "replace": "if not isinstance(checkout, str):"
+    },
+    {
+      "label": "8 bool timeout rejected (bool exclusion dropped)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "if isinstance(timeout, bool) or not isinstance(timeout, (int, float))",
+      "replace": "if not isinstance(timeout, (int, float))"
+    },
+    {
+      "label": "9 checkout that is a file is checkout missing (.exists instead of .is_dir)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    if not Path(checkout).is_dir():\n        return _unknown(\"checkout missing\")",
+      "replace": "    if not Path(checkout).exists():\n        return _unknown(\"checkout missing\")"
+    },
+    {
+      "label": "10 exact argv (drop --project <C>)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "double",
+      "find": "\"afk-driver\", \"--inbox-digest\", \"--project\", checkout],",
+      "replace": "\"afk-driver\", \"--inbox-digest\"],"
+    },
+    {
+      "label": "11 exact kwargs (check=True)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "double",
+      "find": "            check=False,",
+      "replace": "            check=True,"
+    },
+    {
+      "label": "12 configured timeout reaches the runner (always the default)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "double",
+      "find": "            timeout=timeout,",
+      "replace": "            timeout=DEFAULT_TIMEOUT_SECONDS,"
+    },
+    {
+      "label": "13 default timeout is the literal 10 (constant 120)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "double",
+      "find": "DEFAULT_TIMEOUT_SECONDS = 10",
+      "replace": "DEFAULT_TIMEOUT_SECONDS = 120"
+    },
+    {
+      "label": "14 TimeoutExpired maps to timed out, not failed",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    except subprocess.TimeoutExpired:\n        return _unknown(\"timed out\")",
+      "replace": "    except subprocess.TimeoutExpired:\n        return _unknown(\"failed\")"
+    },
+    {
+      "label": "15 non-zero return code classified before empty output",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    if completed.returncode != 0:\n        return _unknown(\"failed\")\n    stdout = completed.stdout\n    if not stdout.strip():\n        return InboxResult(\"empty\", \"\")",
+      "replace": "    stdout = completed.stdout\n    if not stdout.strip():\n        return InboxResult(\"empty\", \"\")\n    if completed.returncode != 0:\n        return _unknown(\"failed\")"
+    },
+    {
+      "label": "16 nothing from the subprocess reaches an unknown text (stderr appended)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    if completed.returncode != 0:\n        return _unknown(\"failed\")",
+      "replace": "    if completed.returncode != 0:\n        return InboxResult(\"unknown\", f\"afk inbox unknown: failed {completed.stderr}\")"
+    },
+    {
+      "label": "17 whitespace-only stdout is empty (compare to empty string)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    if not stdout.strip():",
+      "replace": "    if stdout == \"\":"
+    },
+    {
+      "label": "18 split on newline only (str.splitlines)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "stdout.split(\"\\n\")",
+      "replace": "stdout.splitlines()"
+    },
+    {
+      "label": "19 control characters become spaces (only category Cc)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "unicodedata.category(ch).startswith(\"C\")",
+      "replace": "unicodedata.category(ch) == \"Cc\""
+    },
+    {
+      "label": "20 empty lines dropped (kept after cleaning)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "\"\\n\".join(line for line in lines if line)",
+      "replace": "\"\\n\".join(lines)"
+    },
+    {
+      "label": "21 header cut only above 300 (cut at >= 300)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    if len(first) > HEADER_MAX_CHARS:",
+      "replace": "    if len(first) >= HEADER_MAX_CHARS:"
+    },
+    {
+      "label": "22 cut keeps 297 chars plus ... (300 plus ...)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "first[: HEADER_MAX_CHARS - 3] + \"...\"",
+      "replace": "first[:HEADER_MAX_CHARS] + \"...\""
+    },
+    {
+      "label": "23 pointer only after normal header with space (startswith inbox:)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "header.startswith(\"inbox: \")",
+      "replace": "header.startswith(\"inbox:\")"
+    },
+    {
+      "label": "24 pointer omitted for non-normal headers (always appended)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    if header.startswith(\"inbox: \"):\n        return [SECTION_HEADING, header, POINTER_LINE]\n    return [SECTION_HEADING, header]",
+      "replace": "    return [SECTION_HEADING, header, POINTER_LINE]"
+    },
+    {
+      "label": "25 hook_lines empty when nothing to show (heading only)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    if not header:\n        return []",
+      "replace": "    if not header:\n        return [SECTION_HEADING]"
+    },
+    {
+      "label": "26 CLI prints zero bytes when empty (always print)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    if text:\n        print(text)\n    return 0",
+      "replace": "    print(text)\n    return 0"
+    },
+    {
+      "label": "27 --header prints only the first line (flag ignored)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "text = header_line(result) if args.header else result.text",
+      "replace": "text = result.text"
+    },
+    {
+      "label": "28 CLI swallows unexpected exception and prints failed (re-raise)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    except Exception:\n        text = \"afk inbox unknown: failed\"",
+      "replace": "    except Exception:\n        raise"
+    },
+    {
+      "label": "29 CLI looks subprocess.run up at call time (bare fetch())",
+      "file": "engine/afk_inbox.py",
+      "oracle": "double",
+      "find": "fetch(runner=subprocess.run)",
+      "replace": "fetch()"
+    },
+    {
+      "label": "30 HOME read at call time (default bound at import)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "def fetch(home: Path | None = None, runner=subprocess.run) -> InboxResult:",
+      "replace": "def fetch(home: Path | None = Path(os.environ.get(\"HOME\") or Path.home()), runner=subprocess.run) -> InboxResult:"
+    },
+    {
+      "label": "31 no caching (per-home module-level cache)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "def fetch(home: Path | None = None, runner=subprocess.run) -> InboxResult:",
+      "replace": "_CACHE: dict = {}\n\n\ndef fetch(home: Path | None = None, runner=subprocess.run) -> InboxResult:\n    key = home if home is not None else os.environ.get(\"HOME\")\n    if key not in _CACHE:\n        _CACHE[key] = _fetch_real(home, runner)\n    return _CACHE[key]\n\n\ndef _fetch_real(home: Path | None = None, runner=subprocess.run) -> InboxResult:"
+    },
+    {
+      "label": "32 script entry exits through main_cli (block removed)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "if __name__ == \"__main__\":\n    sys.exit(main_cli())",
+      "replace": "if __name__ == \"__main__\":\n    pass"
+    },
+    {
+      "label": "33 vendor map lists the module (entry no longer maps the module source)",
+      "file": "vendor-map.json",
+      "oracle": "real",
+      "find": "\"source\": \"engine/afk_inbox.py\",",
+      "replace": "\"source\": \"engine/afk_inbox_unmapped.py\","
+    },
+    {
+      "label": "34 [control] home default is Path.home() alone",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "expect": "survived",
+      "why": "On POSIX Path.home() reads HOME first, so dropping the explicit os.environ.get('HOME') or ... is equivalent whenever HOME is set (every test sets it); it would differ only with HOME set to the empty string or on Windows, which no test or machine here uses.",
+      "find": "Path(os.environ.get(\"HOME\") or Path.home())",
+      "replace": "Path(Path.home())"
+    },
+    {
+      "label": "35 unknown flag exits 2 (argparse replaced by parse_known_args)",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "args = parser.parse_args(argv)",
+      "replace": "args = parser.parse_known_args(argv)[0]"
+    }
+  ]
+}
