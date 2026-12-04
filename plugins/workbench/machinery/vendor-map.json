@@ -3,6 +3,11 @@
   "entries": [
     {
       "kind": "file",
+      "source": "engine/afk_inbox.py",
+      "target": ".claude/scripts/afk_inbox.py"
+    },
+    {
+      "kind": "file",
       "source": "engine/budget_burn.py",
       "target": ".claude/scripts/budget_burn.py"
     },
