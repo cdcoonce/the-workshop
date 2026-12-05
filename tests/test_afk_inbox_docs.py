@@ -135,3 +135,9 @@ def test_docs_page_path_and_causes_match_what_the_module_produces(tmp_path: Path
     assert produced == set(CAUSES)
     for cause in produced:
         assert f"{PREFIX}<cause>" in text and cause in text
+
+
+def test_docs_page_says_finite_timeout() -> None:
+    text = _text(DOC)
+    assert text.count("finite number greater than 0") >= 2
+    assert "A number greater than 0" not in text

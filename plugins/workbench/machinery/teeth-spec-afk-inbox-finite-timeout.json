@@ -1,0 +1,108 @@
+{
+  "runner": "pytest",
+  "test_command": [
+    "uv",
+    "run",
+    "--with",
+    "pytest",
+    "--with",
+    "pyyaml",
+    "python",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_afk_inbox.py"
+  ],
+  "collect_command": [
+    "uv",
+    "run",
+    "--with",
+    "pytest",
+    "--with",
+    "pyyaml",
+    "python",
+    "-m",
+    "pytest",
+    "--collect-only",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_afk_inbox.py"
+  ],
+  "mutants": [
+    {
+      "label": "1 inf accepted: finite rejection deleted",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    try:\n        finite = math.isfinite(timeout)\n    except OverflowError:\n        finite = False\n    if not finite:\n        return None\n",
+      "replace": ""
+    },
+    {
+      "label": "2 huge int raises: OverflowError handling removed",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    try:\n        finite = math.isfinite(timeout)\n    except OverflowError:\n        finite = False\n",
+      "replace": "    finite = math.isfinite(timeout)\n"
+    },
+    {
+      "label": "3 huge int accepted: isfinite replaced by != inf",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    try:\n        finite = math.isfinite(timeout)\n    except OverflowError:\n        finite = False\n",
+      "replace": "    finite = timeout != float(\"inf\")\n"
+    },
+    {
+      "label": "4 non-finite falls back to default timeout instead of unreadable",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    if not finite:\n        return None\n    return checkout, timeout",
+      "replace": "    if not finite:\n        return checkout, DEFAULT_TIMEOUT_SECONDS\n    return checkout, timeout"
+    },
+    {
+      "label": "5 every float rejected",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    if not finite:\n        return None\n    return checkout",
+      "replace": "    if not finite or isinstance(timeout, float):\n        return None\n    return checkout"
+    },
+    {
+      "label": "6 timeout capped: values above 10 rejected",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "    if not finite:\n        return None\n    return checkout",
+      "replace": "    if not finite or timeout > 10:\n        return None\n    return checkout"
+    },
+    {
+      "label": "7 nan accepted: positivity test inverted and finite check deleted",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "or not timeout > 0:\n        return None\n    try:\n        finite = math.isfinite(timeout)\n    except OverflowError:\n        finite = False\n    if not finite:\n        return None\n",
+      "replace": "or timeout <= 0:\n        return None\n"
+    },
+    {
+      "label": "8 -inf accepted: positivity is == 0 and only +inf rejected",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "or not timeout > 0:\n        return None\n    try:\n        finite = math.isfinite(timeout)\n    except OverflowError:\n        finite = False\n    if not finite:\n        return None\n",
+      "replace": "or timeout == 0:\n        return None\n    if timeout == float(\"inf\"):\n        return None\n"
+    },
+    {
+      "label": "9 docstring drops finite",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "a finite number greater than 0",
+      "replace": "a number greater than 0"
+    },
+    {
+      "label": "11 [control] isfinite replaced by not isinf",
+      "file": "engine/afk_inbox.py",
+      "oracle": "real",
+      "find": "finite = math.isfinite(timeout)",
+      "replace": "finite = not math.isinf(timeout)",
+      "expect": "survived",
+      "why": "nan is already rejected by the earlier `not timeout > 0`, so the finite check never sees it. math.isinf(10**400) raises the same OverflowError as math.isfinite(10**400) and the handler turns it into finite = False. The two predicates differ only on nan, which cannot reach this line; the equivalence holds for int, float and every value tomllib can produce, and breaks only if the earlier positivity test is loosened."
+    }
+  ]
+}

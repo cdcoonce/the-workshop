@@ -214,6 +214,13 @@
       "replace": "shows up in that line.",
       "expect": "survived",
       "why": "That sentence about nothing from process output or exceptions reaching the warning line carries no substring any test pins; the tests pin substrings and the module's causes, not this sentence, and the claim itself is unchanged in meaning."
+    },
+    {
+      "label": "28: setup page drops finite at both sites (spanning anchor)",
+      "file": "../docs/afk-inbox.md",
+      "oracle": "real",
+      "find": "A finite number greater than 0.\n\nExample file:\n\n```toml\nafk_checkout = \"/absolute/path/to/afk-agent-system\"\ntimeout_seconds = 10\n```\n\n## Warning line\n\nWhen the file, the checkout or the run has a problem, the feature prints one line instead: `afk inbox unknown: <cause>`. The cause is one of:\n\n- `config unreadable`: the file is not valid TOML, `afk_checkout` is missing or not an absolute path, or `timeout_seconds` is not a finite number greater than 0.",
+      "replace": "A number greater than 0.\n\nExample file:\n\n```toml\nafk_checkout = \"/absolute/path/to/afk-agent-system\"\ntimeout_seconds = 10\n```\n\n## Warning line\n\nWhen the file, the checkout or the run has a problem, the feature prints one line instead: `afk inbox unknown: <cause>`. The cause is one of:\n\n- `config unreadable`: the file is not valid TOML, `afk_checkout` is missing or not an absolute path, or `timeout_seconds` is not a number greater than 0."
     }
   ]
 }
