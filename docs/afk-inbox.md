@@ -13,7 +13,7 @@ How the afk morning state reaches a session, and how to switch it on for a machi
 The config file is `~/.workshop/afk-inbox/afk-inbox.toml`. An absent file switches the feature off: no output and no process.
 
 - `afk_checkout`: required. An absolute path to the afk-agent-system checkout.
-- `timeout_seconds`: optional, default 10. A number greater than 0.
+- `timeout_seconds`: optional, default 10. A finite number greater than 0.
 
 Example file:
 
@@ -26,7 +26,7 @@ timeout_seconds = 10
 
 When the file, the checkout or the run has a problem, the feature prints one line instead: `afk inbox unknown: <cause>`. The cause is one of:
 
-- `config unreadable`: the file is not valid TOML, `afk_checkout` is missing or not an absolute path, or `timeout_seconds` is not a number greater than 0.
+- `config unreadable`: the file is not valid TOML, `afk_checkout` is missing or not an absolute path, or `timeout_seconds` is not a finite number greater than 0.
 - `checkout missing`: `afk_checkout` is not a directory.
 - `timed out`: the run exceeded `timeout_seconds`.
 - `failed`: the run could not start or exited with an error.

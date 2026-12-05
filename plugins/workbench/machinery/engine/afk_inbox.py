@@ -9,7 +9,7 @@ The file is ``~/.workshop/afk-inbox/afk-inbox.toml`` (``HOME`` is read at call
 time). An absent file switches the feature off: no output and no process. Keys:
 
 - ``afk_checkout`` (required): absolute path to the afk-agent-system checkout.
-- ``timeout_seconds`` (optional, default 10): a number greater than 0.
+- ``timeout_seconds`` (optional, default 10): a finite number greater than 0.
 
 Any other problem with the file, the checkout or the run yields one line,
 ``afk inbox unknown: <cause>``, where the cause is one of ``config unreadable``,
@@ -20,6 +20,7 @@ output or from an exception is ever placed in that line.
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import subprocess
 import sys
@@ -55,6 +56,12 @@ def _read_config(config_path: Path) -> tuple[str, float] | None:
         return None
     timeout = data.get("timeout_seconds", DEFAULT_TIMEOUT_SECONDS)
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not timeout > 0:
+        return None
+    try:
+        finite = math.isfinite(timeout)
+    except OverflowError:
+        finite = False
+    if not finite:
         return None
     return checkout, timeout
 

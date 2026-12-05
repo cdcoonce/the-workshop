@@ -176,6 +176,31 @@ def test_timeout_seconds_float_is_passed(afk_inbox, tmp_path):
     assert runner.calls[0][1]["timeout"] == 2.5
 
 
+@pytest.mark.parametrize(
+    "literal",
+    ["inf", "-inf", "nan", "1" + "0" * 399],
+    ids=["inf", "negative-inf", "nan", "400-digit-int"],
+)
+def test_non_finite_timeout_is_config_unreadable(afk_inbox, tmp_path, literal):
+    _valid(tmp_path, f"timeout_seconds = {literal}\n")
+    result, runner = _run(afk_inbox, tmp_path)
+    assert result.text == "afk inbox unknown: config unreadable"
+    assert result.kind == "unknown"
+    assert len(runner.calls) == 0
+
+
+@pytest.mark.parametrize("literal,expected", [("0.5", 0.5), ("30", 30)])
+def test_finite_timeout_is_passed_to_the_runner(afk_inbox, tmp_path, literal, expected):
+    _valid(tmp_path, f"timeout_seconds = {literal}\n")
+    _, runner = _run(afk_inbox, tmp_path)
+    assert len(runner.calls) == 1
+    assert runner.calls[0][1]["timeout"] == expected
+
+
+def test_module_docstring_says_finite(afk_inbox):
+    assert "a finite number greater than 0" in afk_inbox.__doc__
+
+
 # --- runner outcomes ------------------------------------------------------------
 
 
