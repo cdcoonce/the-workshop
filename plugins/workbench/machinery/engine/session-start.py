@@ -189,6 +189,17 @@ def main() -> int:
     except Exception:
         pass  # fail-soft: never break session-start for gardener output
 
+    # afk inbox section. Its own try: a failure here, or in the gardener block
+    # above, must never drop the other or break session start.
+    try:
+        from afk_inbox import fetch, hook_lines  # noqa: PLC0415
+        inbox_lines = hook_lines(fetch())
+        if inbox_lines:
+            lines.append("")
+            lines.extend(inbox_lines)
+    except Exception:
+        pass  # fail-soft: the inbox section must never break session start
+
     print(json.dumps({
         "hookSpecificOutput": {
             "hookEventName": "SessionStart",
