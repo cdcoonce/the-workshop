@@ -39,7 +39,7 @@ worktree path. The reviewer:
 
 - Anchors each intent as a `<spec path>` row (`label`, `file`, `oracle`, `find`, `replace`),
   the control with `"expect": "survived"` and `why`. Never edits source by hand to mutate it.
-- Runs `teeth_check.py` once, full. A red baseline or an ambiguous anchor stops the review.
+- Runs `teeth_check.py` once, full, then checks every committed spec's anchors (`--all-anchors`). A red baseline or an ambiguous anchor stops the review.
 - Runs the spec-deviation probe: each `Deviations` item against the spec, plus
   two untrusted or edge inputs the spec implies and no test names.
 - Posts **one PR comment**: the ledger with columns
@@ -63,12 +63,13 @@ its own PR comment, gate green, empty `git status`.
 
 ## Step 4 — land (conductor)
 
+In the worktree run `teeth_check.py --all-anchors --base origin/<base>`; land only when it exits 0, and put rows it prints as `pre-existing` in the landing report.
+
 ```bash
 python3 "<github-pr-land skill dir>/scripts/pr_land.py" land <pr> --method squash --gate "<gate>" --gate-evidence passed --require <check>
 ```
 
-Then `git worktree remove` the builder's tree and prune.
-`<github-pr-land skill dir>` is the absolute path its loader announces.
+Then `git worktree remove` the builder's tree and prune. `<github-pr-land skill dir>` is the absolute path its loader announces.
 
 ## Slots
 
@@ -82,11 +83,11 @@ Then `git worktree remove` the builder's tree and prune.
 | `<gate command>`     | both     | The repository's real lint and test commands, quoted exactly.  |
 | `<path to>`          | both     | Directory holding `teeth_check.py` (`detector-teeth-check`).   |
 | `<log>`              | both     | Log file a long command writes to; read `rc=` after it.        |
+| `<base>`             | both     | Integration branch for `--changed-since` and `--all-anchors`.  |
 | `<spec>`             | reviewer | The normative spec, inline.                                    |
 | `<intent rows>`      | reviewer | Step 0 intents, one per behavior, one marked `[control]`.      |
 | `<probe hints>`      | reviewer | Optional inputs the spec implies and no test names.            |
 | `<reviewer comment>` | fixer    | The reviewer's PR comment, verbatim.                           |
-| `<base>`             | fixer    | Integration branch for `--changed-since`.                      |
 
 ## Rules that are not optional
 
@@ -94,6 +95,5 @@ Then `git worktree remove` the builder's tree and prune.
   Never commit while a teeth run or the gate is live (either may hold a mutant in source); read `git diff --staged` first.
 - Workers never merge, never spawn agents, never use artifact, task-spawning
   or memory tools, never wait on timers.
-- The reviewer's voice is a comment; the builder's is the body. Nobody edits
-  another role's text.
+- The reviewer's voice is a comment; the builder's is the body. Nobody edits another role's text.
 - The committed spec is the deliverable of review; prose counts are not.

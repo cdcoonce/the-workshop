@@ -161,3 +161,74 @@ def test_nobody_commits_while_a_mutating_run_is_live() -> None:
 
 def test_reviewer_does_not_count_a_gate_that_stopped_early() -> None:
     assert "stops before its last step is not a pass" in _flat(REVIEWER.read_text())
+
+
+ALL_ANCHORS = "--all-anchors --base origin/<base>"
+
+
+def _step(text: str, start: str, end: str) -> str:
+    flat = _flat(text)
+    return flat[flat.index(start) : flat.index(end)]
+
+
+def test_reviewer_checks_every_committed_spec_between_full_run_and_commit() -> None:
+    """#1371: a PR that stales another spec's anchors is caught at review."""
+    flat = _flat(REVIEWER.read_text())
+    step = _step(REVIEWER.read_text(), "5. Every committed spec", "6. Commit the spec file")
+    assert ALL_ANCHORS in step
+    assert "<path to>/teeth_check.py --all-anchors" in step
+    assert "a row of another spec that this PR broke" in step
+    assert "--changed-since origin/<base>" in step
+    assert "Re-anchoring is a judgment, not a search" in flat
+
+
+def test_reviewer_reports_removed_behavior_and_leaves_pre_existing_rows() -> None:
+    flat = _flat(REVIEWER.read_text())
+    assert "reported, not rewritten" in flat
+    assert "`pre-existing`" in flat
+    assert "left alone" in flat
+
+
+def test_reviewer_report_has_other_specs_line_after_full_run_line() -> None:
+    text = REVIEWER.read_text()
+    assert "\nFull run:" in text and "\nOther specs:" in text
+    assert text.index("\nFull run:") < text.index("\nOther specs:")
+
+
+def test_fixer_rechecks_all_specs_and_reports_broken_rows_as_findings() -> None:
+    flat = _flat(FIXER.read_text())
+    assert ALL_ANCHORS in flat
+    assert "report it as a finding; do not re-anchor it" in flat
+    assert "a row of another spec that its changes broke" in flat
+
+
+def test_fixer_ledger_has_other_specs_line() -> None:
+    text = FIXER.read_text()
+    assert "\nOther specs:" in text
+    assert text.index("\nFull teeth run:") < text.index("\nOther specs:")
+
+
+def test_landing_step_refuses_unless_all_anchors_exits_zero() -> None:
+    step = _step(SKILL.read_text(), "## Step 4", "## Slots")
+    assert ALL_ANCHORS in step
+    assert "exits 0" in step
+    assert "`pre-existing`" in step
+    assert step.index("--all-anchors") < step.index("pr_land.py")
+
+
+def test_step_two_says_reviewer_checks_every_committed_spec() -> None:
+    step = _step(SKILL.read_text(), "## Step 2", "## Step 3")
+    assert "every committed spec" in step
+
+
+def test_base_slot_is_used_by_both_and_not_only_changed_since() -> None:
+    assert "<base>" in _slots({"both"})
+    row = next(ln for ln in SKILL.read_text().splitlines() if ln.startswith("| `<base>`"))
+    assert "--all-anchors" in row
+
+
+def test_detector_teeth_check_names_all_anchors_for_the_every_spec_check() -> None:
+    flat = _flat((SKILLS / "detector-teeth-check" / "SKILL.md").read_text())
+    section = flat[flat.index("**Other specs rot too.**") :]
+    assert "`--all-anchors`" in section[:600]
+    assert "`--base REV`" in flat

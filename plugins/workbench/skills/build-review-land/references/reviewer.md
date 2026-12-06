@@ -51,7 +51,14 @@ a mutant in source. Read `git diff --staged` before every commit.
    a spec defect, or a builder defect? Then try two inputs the spec implies and
    no test names (`<probe hints>`, optional): empty, boundary, hostile. Record
    what happened.
-5. Commit the spec file on this branch (conventional commit, staged by path,
+5. Every committed spec, not only yours: from the repository root on the PR head
+   run `uv run python <path to>/teeth_check.py --all-anchors --base origin/<base>`.
+   For a row of another spec that this PR broke, re-anchor it at the site that
+   now carries the behavior, run that spec with `--changed-since origin/<base>`,
+   and commit it. Re-anchoring is a judgment, not a search: a row whose behavior
+   the PR removed on purpose is reported, not rewritten to something equivalent.
+   Rows printed as `pre-existing` are listed in the report and left alone.
+6. Commit the spec file on this branch (conventional commit, staged by path,
    never `git add .`). Finish with an empty `git status` and say so.
 
 ## Report: one PR comment, posted with `gh pr comment <pr number> --body-file`
@@ -64,6 +71,7 @@ a mutant in source. Read `git diff --staged` before every commit.
 <one row per intent; result in RED-predicted | RED-other | GREEN | UNANCHORED | CONTROL>
 
 Full run: <k> killed of <n>, <c> controls survived as expected. Spec: `<spec path>` at <sha>.
+Other specs: <rows re-anchored (spec, label, result), or "none">; <p> pre-existing.
 
 ## Spec-deviation probe
 <one line per deviation item and per probe input: what, verdict, evidence>

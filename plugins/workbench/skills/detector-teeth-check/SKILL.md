@@ -72,6 +72,21 @@ rots all of them at once, silently, until someone re-runs the matrix and
 rebuilds the table by hand. Run it wherever the repo already runs something
 fast, and the spec breaks while its author still has the context.
 
+`--all-anchors [ROOT]` does the same for every spec the git index tracks under
+ROOT (default: the current directory; `*.teeth.json` and `teeth-spec-*.json`).
+It runs nothing, writes nothing, and names each stale row and each spec that
+fails to load (bad JSON, a missing key): exit 0 every row resolves or there are
+no specs, 1 a row fails, 2 a spec fails to load or the run is refused (2 wins
+over 1). `--base REV` (only with `--all-anchors`) reads the same check at REV
+from git objects and prints failures REV also has as `pre-existing`; the exit
+code then counts only new ones. A row's failure is excused by one failure of
+the same (spec, label, find) on REV, so a duplicate that went stale since is
+new; targets are read relative to the git top level, and a target outside the
+repository has no base state, so it counts as new. Text output lists only
+failing specs, then ends with one `summary:` line (specs checked, new row
+failures, new load failures, pre-existing failures). `--json` prints one
+object per spec.
+
 `--recover` also runs no suite: it undoes a mutant a
 SIGKILLed run left in the spec's targets (see **Safety**) and exits 0, or 2 if
 a target is held by a live run or was edited since. A normal run does the same
@@ -79,7 +94,7 @@ before it starts.
 
 `--budget SECONDS` and `--report` are the two ledger modes, for specs too long
 to run in one foreground command; see **Long specs**. Like `--check-anchors`,
-`--changed-since` and `--recover`, they are mutually exclusive.
+`--changed-since`, `--all-anchors` and `--recover`, they are mutually exclusive.
 
 Re-running the mutants after a genuine restructure is **not** waste: the old
 mutants described defects in code that no longer exists, so those verdicts
@@ -120,8 +135,8 @@ with `--check-anchors`, which already checks every row.
   its label, or retire the row. The textually nearest line is often the wrong
   site.
 - **Other specs rot too.** A fix to shared code can stale a different spec's
-  rows. After each round, run `--check-anchors` on every spec in the repo, or
-  the repo's own anchor gate.
+  rows. After each round, run `--all-anchors` (below), or the repo's own anchor
+  gate.
 
 The absolute path matters. `cwd` is the target repository, which does not
 contain this skill, so a bare `scripts/teeth_check.py` fails on a missing file

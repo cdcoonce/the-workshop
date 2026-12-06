@@ -1,0 +1,202 @@
+{
+  "runner": "pytest",
+  "test_command": [
+    "uv",
+    "run",
+    "--with",
+    "pytest",
+    "python",
+    "-m",
+    "pytest",
+    "-q",
+    "plugins/workbench/skills/detector-teeth-check/scripts/tests/test_all_anchors.py",
+    "tests/test_build_review_land_skill.py",
+    "tests/test_all_anchors_agreement.py"
+  ],
+  "collect_command": [
+    "uv",
+    "run",
+    "--with",
+    "pytest",
+    "python",
+    "-m",
+    "pytest",
+    "--collect-only",
+    "-q",
+    "plugins/workbench/skills/detector-teeth-check/scripts/tests/test_all_anchors.py",
+    "tests/test_build_review_land_skill.py",
+    "tests/test_all_anchors_agreement.py"
+  ],
+  "mutants": [
+    {
+      "label": "1 A1 discovery includes teeth-spec-*.json",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "_SPEC_PATHSPECS = (\":(glob)**/*.teeth.json\", \":(glob)**/teeth-spec-*.json\")",
+      "replace": "_SPEC_PATHSPECS = (\":(glob)**/*.teeth.json\",)"
+    },
+    {
+      "label": "2 A1 discovery reads the index, not the filesystem",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "[\"ls-files\", \"-z\", \"--\", *_SPEC_PATHSPECS]",
+      "replace": "[\"ls-files\", \"-z\", \"--cached\", \"--others\", \"--exclude-standard\", \"--\", *_SPEC_PATHSPECS]"
+    },
+    {
+      "label": "3 A2 no specs exits 0",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "print(\"[]\" if as_json else \"no teeth specs found\")\n        return 0",
+      "replace": "print(\"[]\" if as_json else \"no teeth specs found\")\n        return 1"
+    },
+    {
+      "label": "4 A5 a failing row exits 1",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "    return 1 if new_rows else 0",
+      "replace": "    return 0"
+    },
+    {
+      "label": "5 A4 one failing spec does not stop the others",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "        results.append(entry)\n\n    if as_json:",
+      "replace": "        results.append(entry)\n        if new_rows:\n            break\n\n    if as_json:"
+    },
+    {
+      "label": "6 A6 load failure exits 2 and is named",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "            if not entry[\"preexisting_load_error\"]:\n                new_load += 1\n            results.append(entry)\n            continue",
+      "replace": "            continue"
+    },
+    {
+      "label": "7 A6 malformed JSON counts as a load failure",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "    except ValueError as exc:\n        raise SpecError(f\"not valid JSON: {exc}\") from None",
+      "replace": "    except SpecError as exc:\n        raise SpecError(f\"not valid JSON: {exc}\") from None"
+    },
+    {
+      "label": "8 A6 exit 2 outranks exit 1",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "    if new_load:\n        return 2\n    return 1 if new_rows else 0",
+      "replace": "    if new_rows:\n        return 1\n    return 2 if new_load else 0"
+    },
+    {
+      "label": "9 A14 pre-existing failures do not fail the run",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "old = error is not None and (label, find) in base_failing",
+      "replace": "old = False"
+    },
+    {
+      "label": "10 A14 a new failure still exits 1 with --base",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "old = error is not None and (label, find) in base_failing",
+      "replace": "old = error is not None"
+    },
+    {
+      "label": "11 A12 identity includes find",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "old = error is not None and (label, find) in base_failing",
+      "replace": "old = error is not None and any(l == label for l, _ in base_failing)"
+    },
+    {
+      "label": "12 A11 spec absent on base has no pre-existing rows",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "old = error is not None and (label, find) in base_failing",
+      "replace": "old = error is not None and ((base is not None and _git_blob(root, base, rel) is None) or (label, find) in base_failing)"
+    },
+    {
+      "label": "13 A9 bad REV is refused",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "                raise _AllAnchorsRefused(f\"--base {base!r} is not a commit\")",
+      "replace": "                pass"
+    },
+    {
+      "label": "14 CLI --base needs --all-anchors",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "    if args.base is not None and not args.all_anchors:",
+      "replace": "    if args.base is not None and not args.all_anchors and False:"
+    },
+    {
+      "label": "15 A15 JSON preexisting true for pre-existing rows",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "\"preexisting\": old})",
+      "replace": "\"preexisting\": False})"
+    },
+    {
+      "label": "16 A13 pre-existing load failure",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "entry[\"preexisting_load_error\"] = base is not None and base_error is not None",
+      "replace": "entry[\"preexisting_load_error\"] = False"
+    },
+    {
+      "label": "17 B1 reviewer runs all-anchors against the base",
+      "file": "../plugins/workbench/skills/build-review-land/references/reviewer.md",
+      "oracle": "real",
+      "find": "teeth_check.py --all-anchors --base origin/<base>",
+      "replace": "teeth_check.py --check-anchors"
+    },
+    {
+      "label": "18 B1 re-anchoring is the reviewer's judgment",
+      "file": "../plugins/workbench/skills/build-review-land/references/reviewer.md",
+      "oracle": "real",
+      "find": "Re-anchoring is a judgment, not a search: a row",
+      "replace": "A row"
+    },
+    {
+      "label": "19 B3 fixer reports, does not re-anchor",
+      "file": "../plugins/workbench/skills/build-review-land/references/fixer.md",
+      "oracle": "real",
+      "find": "report it as a finding; do not\nre-anchor it",
+      "replace": "re-anchor it"
+    },
+    {
+      "label": "20 B4 landing requires exit 0",
+      "file": "../plugins/workbench/skills/build-review-land/SKILL.md",
+      "oracle": "real",
+      "find": "In the worktree run `teeth_check.py --all-anchors --base origin/<base>`; land only when it exits 0, and put rows it prints as `pre-existing` in the landing report.\n\n",
+      "replace": ""
+    },
+    {
+      "label": "21 B5 <base> slot is used by both",
+      "file": "../plugins/workbench/skills/build-review-land/SKILL.md",
+      "oracle": "real",
+      "find": "| `<base>`             | both     | Integration branch for `--changed-since` and `--all-anchors`.  |",
+      "replace": "| `<base>`             | fixer    | Integration branch for `--changed-since`.                      |"
+    },
+    {
+      "label": "22 B7 detector-teeth-check names --all-anchors (rot section bullet)",
+      "file": "../plugins/workbench/skills/detector-teeth-check/SKILL.md",
+      "oracle": "real",
+      "find": "run `--all-anchors` (below)",
+      "replace": "run `--check-anchors` on each spec"
+    },
+    {
+      "label": "23 B2 reviewer report has an Other specs line",
+      "file": "../plugins/workbench/skills/build-review-land/references/reviewer.md",
+      "oracle": "real",
+      "find": "\nOther specs: <rows re-anchored (spec, label, result), or \"none\">; <p> pre-existing.",
+      "replace": ""
+    },
+    {
+      "label": "24 [control] text layout is unspecified",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "print(f\"{entry['spec']}: {len(bad)} of {len(entry['rows'])} rows do not resolve\")",
+      "replace": "print(f\"{entry['spec']}:      {len(bad)} of {len(entry['rows'])} rows do not resolve\")",
+      "expect": "survived",
+      "why": "Padding between the spec path and the failing-row count is unspecified by the spec; tests match on facts, not column layout."
+    }
+  ]
+}
