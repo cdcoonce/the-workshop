@@ -101,8 +101,7 @@ def test_all_anchors_exits_zero_when_every_row_of_every_spec_resolves(tmp_path):
     _commit(root)
     done = _run(root, "--all-anchors")
     assert done.returncode == 0, done.stdout + done.stderr
-    assert "a.teeth.json" in done.stdout
-    assert "sub/teeth-spec-x.json" in done.stdout
+    assert "2 spec(s) checked" in done.stdout
 
 
 def test_all_anchors_with_no_tracked_specs_prints_clean_message_and_exits_zero(
@@ -410,3 +409,101 @@ def test_json_with_base_sets_preexisting_true_on_inherited_failures(tmp_path):
     rows = {r["label"]: r for r in spec["rows"]}
     assert rows["old-stale"]["preexisting"] is True
     assert rows["good"]["preexisting"] is False
+
+
+def test_base_does_not_mark_a_newly_stale_row_pre_existing_when_it_shares_label_and_find_with_a_row_stale_on_base(
+    tmp_path,
+):
+    root = _repo_with_source(tmp_path)
+    (root / "other.py").write_text("gamma = 3\n")
+    _write_spec(
+        root,
+        "a.teeth.json",
+        [_row("dup", "src.py", "alpha = 1"), _row("dup", "other.py", "alpha = 1")],
+    )
+    base = _commit(root, "base")
+    (root / "src.py").write_text("renamed = 1\n")
+    _commit(root, "head")
+    done = _run(root, "--all-anchors", "--base", base)
+    assert done.returncode == 1, done.stdout
+    dup_lines = [ln for ln in done.stdout.splitlines() if ln.strip().startswith("dup")]
+    assert len(dup_lines) == 2, done.stdout
+    assert sum("pre-existing" in ln for ln in dup_lines) == 1, done.stdout
+
+
+def test_base_reads_a_row_whose_target_lies_outside_the_given_root_but_inside_the_repository_from_git_objects(
+    tmp_path,
+):
+    root = _repo_with_source(tmp_path)
+    _write_spec(root, "sub/a.teeth.json", [_row("up", "../src.py", "nope")])
+    base = _commit(root, "base")
+    (root / "unrelated.txt").write_text("x")
+    _commit(root, "head")
+    done = _run(root, "--all-anchors", "--base", base, cwd=root / "sub")
+    assert done.returncode == 0, done.stdout + done.stderr
+    line = next(ln for ln in done.stdout.splitlines() if ln.strip().startswith("up"))
+    assert "pre-existing" in line
+    assert "a.teeth.json" in done.stdout
+    assert "sub/a.teeth.json" not in done.stdout
+
+
+def test_base_counts_a_row_whose_target_is_outside_the_repository_as_new_and_says_so(
+    tmp_path,
+):
+    root = _repo_with_source(tmp_path)
+    (tmp_path / "outside.py").write_text("gamma = 3\n")
+    _write_spec(root, "a.teeth.json", [_row("away", "../outside.py", "nope")])
+    base = _commit(root, "base")
+    (root / "unrelated.txt").write_text("x")
+    _commit(root, "head")
+    done = _run(root, "--all-anchors", "--base", base)
+    assert done.returncode == 1, done.stdout + done.stderr
+    line = next(ln for ln in done.stdout.splitlines() if ln.strip().startswith("away"))
+    assert "outside the repository" in line
+    assert "pre-existing" not in line
+    plain = _run(root, "--all-anchors")
+    assert "outside the repository" not in plain.stdout
+
+
+def test_text_output_prints_no_line_for_a_spec_whose_rows_all_resolve(tmp_path):
+    root = _repo_with_source(tmp_path)
+    _write_spec(root, "clean.teeth.json", [_row("r1", "src.py", "alpha = 1")])
+    _write_spec(root, "broken.teeth.json", [_row("r2", "src.py", "nope")])
+    _commit(root)
+    done = _run(root, "--all-anchors")
+    assert done.returncode == 1
+    assert "clean.teeth.json" not in done.stdout
+    assert "broken.teeth.json" in done.stdout
+
+
+def test_text_output_ends_with_a_summary_line_without_base_and_counts_zero_pre_existing(
+    tmp_path,
+):
+    root = _repo_with_source(tmp_path)
+    _write_spec(root, "clean.teeth.json", [_row("r1", "src.py", "alpha = 1")])
+    _commit(root)
+    done = _run(root, "--all-anchors")
+    assert done.returncode == 0
+    last = done.stdout.strip().splitlines()[-1]
+    assert last.startswith("summary:"), done.stdout
+    assert "1 spec(s) checked" in last
+    assert "0 new row failure(s)" in last
+    assert "0 new load failure(s)" in last
+    assert "0 pre-existing failure(s)" in last
+
+
+def test_text_summary_line_carries_the_counts_of_specs_new_row_new_load_and_pre_existing(
+    tmp_path,
+):
+    root, base = _two_commit_repo(tmp_path)
+    _write_spec(root, "fresh.teeth.json", [_row("fresh-stale", "src.py", "nope")])
+    (root / "bad.teeth.json").write_text("{not json")
+    _commit(root, "head")
+    done = _run(root, "--all-anchors", "--base", base)
+    assert done.returncode == 2
+    last = done.stdout.strip().splitlines()[-1]
+    assert last.startswith("summary:"), done.stdout
+    assert "3 spec(s) checked" in last
+    assert "1 new row failure(s)" in last
+    assert "1 new load failure(s)" in last
+    assert "1 pre-existing failure(s)" in last
