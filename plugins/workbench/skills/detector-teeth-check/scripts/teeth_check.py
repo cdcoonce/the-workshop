@@ -1883,13 +1883,10 @@ def _base_state(
     return None, failing
 
 
-def _all_anchors(
-    root: Path, base: str | None, as_json: bool, *, show_ok: bool = False
-) -> int:
+def _all_anchors(root: Path, base: str | None, as_json: bool) -> int:
     """Check every tracked spec's anchors; see ``--all-anchors``.
 
-    Text output lists failing specs only and ends with a summary line;
-    ``show_ok`` also lists the specs whose rows all resolve.
+    Text output lists failing specs only and ends with a summary line.
     """
     top = root
     try:
@@ -1958,8 +1955,6 @@ def _all_anchors(
                 continue
             bad = [r for r in entry["rows"] if r["error"] is not None]
             if not bad:
-                if show_ok:
-                    print(f"{entry['spec']}: ok ({len(entry['rows'])} rows)")
                 continue
             print(f"{entry['spec']}: {len(bad)} of {len(entry['rows'])} rows do not resolve")
             for row in bad:
