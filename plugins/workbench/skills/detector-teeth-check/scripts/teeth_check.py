@@ -67,6 +67,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import collections
 import contextlib
 import dataclasses
 import hashlib
@@ -1830,45 +1831,71 @@ def _git_blob(root: Path, rev: str, rel: str) -> bytes | None:
     return done.stdout if done.returncode == 0 else None
 
 
-def _base_state(
-    root: Path, rev: str, rel: str
-) -> tuple[str | None, set[tuple[str, str]]]:
-    """Return (load error on *rev* or None, failing (label, find) pairs there).
+def _git_top(root: Path) -> Path:
+    """Return the repository's top level, resolved."""
+    done = _git_out(["rev-parse", "--show-toplevel"], root)
+    if done.returncode != 0:
+        reason = done.stderr.decode("utf-8", "replace").strip()
+        raise _AllAnchorsRefused(f"not a git repository: {reason or done.returncode}")
+    return Path(done.stdout.decode("utf-8", "replace").strip()).resolve()
 
-    Read from git objects only. A spec absent on *rev* has no failures and no
+
+def _inside(top: Path, path: Path) -> bool:
+    """True when *path* lies inside the repository at *top*."""
+    try:
+        path.resolve().relative_to(top)
+    except ValueError:
+        return False
+    return True
+
+
+def _base_state(
+    root: Path, top: Path, rev: str, rel: str
+) -> tuple[str | None, "collections.Counter[tuple[str, str]]"]:
+    """Return (load error on *rev* or None, failing (label, find) counts there).
+
+    Read from git objects only, relative to the repository top level *top* so a
+    target above *root* is read too. A target outside the repository has no
+    base state and is left out. A spec absent on *rev* has no failures and no
     load error.
     """
     blob = _git_blob(root, rev, rel)
+    failing: collections.Counter[tuple[str, str]] = collections.Counter()
     if blob is None:
-        return None, set()
+        return None, failing
     try:
         spec = _parse_spec_text(blob.decode("utf-8"), (root / rel).parent)
     except UnicodeDecodeError:
-        return "not UTF-8", set()
+        return "not UTF-8", failing
     except SpecError as exc:
-        return str(exc), set()
-    failing: set[tuple[str, str]] = set()
-    resolved_root = root.resolve()
+        return str(exc), failing
     for mutant in spec.mutants:
-        try:
-            target = mutant.path.relative_to(resolved_root).as_posix()
-        except ValueError:
-            continue  # outside the tree: cannot be read from git objects
-        raw = _git_blob(root, rev, target)
+        if not _inside(top, mutant.path):
+            continue  # outside the repository: cannot be read from git objects
+        target = mutant.path.resolve().relative_to(top).as_posix()
+        raw = _git_blob(top, rev, target)
         try:
             if raw is None:
                 raise ValueError("file not found")
             apply_mutation(raw.decode("utf-8"), mutant.find, mutant.replace)
         except ValueError:  # also UnicodeDecodeError
-            failing.add((mutant.label, mutant.find))
+            failing[(mutant.label, mutant.find)] += 1
     return None, failing
 
 
-def _all_anchors(root: Path, base: str | None, as_json: bool) -> int:
-    """Check every tracked spec's anchors; see ``--all-anchors``."""
+def _all_anchors(
+    root: Path, base: str | None, as_json: bool, *, show_ok: bool = False
+) -> int:
+    """Check every tracked spec's anchors; see ``--all-anchors``.
+
+    Text output lists failing specs only and ends with a summary line;
+    ``show_ok`` also lists the specs whose rows all resolve.
+    """
+    top = root
     try:
         specs = _discover_specs(root)
         if base is not None:
+            top = _git_top(root)
             done = _git_out(["rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"], root)
             if done.returncode != 0:
                 raise _AllAnchorsRefused(f"--base {base!r} is not a commit")
@@ -1889,9 +1916,9 @@ def _all_anchors(root: Path, base: str | None, as_json: bool) -> int:
             "rows": [],
         }
         base_error: str | None = None
-        base_failing: set[tuple[str, str]] = set()
+        base_failing: collections.Counter[tuple[str, str]] = collections.Counter()
         if base is not None:
-            base_error, base_failing = _base_state(root, base, rel)
+            base_error, base_failing = _base_state(root, top, base, rel)
         try:
             spec = _load_current(root, rel)
         except SpecError as exc:
@@ -1901,14 +1928,18 @@ def _all_anchors(root: Path, base: str | None, as_json: bool) -> int:
                 new_load += 1
             results.append(entry)
             continue
-        finds = {m.label: [] for m in spec.mutants}
-        for mutant in spec.mutants:
-            finds[mutant.label].append(mutant.find)
-        seen: dict[str, int] = {}
-        for label, error in check_anchors(spec):
-            find = finds[label][seen.get(label, 0)]
-            seen[label] = seen.get(label, 0) + 1
+        for mutant, (label, error) in zip(spec.mutants, check_anchors(spec)):
+            find = mutant.find
+            away = base is not None and not _inside(top, mutant.path)
+            if error is not None and away:
+                error = f"{error} (target is outside the repository: no base state)"
             old = error is not None and (label, find) in base_failing
+            if old and away:
+                old = False
+            if old:
+                base_failing[(label, find)] -= 1
+                if base_failing[(label, find)] <= 0:
+                    del base_failing[(label, find)]
             if error is not None:
                 if old:
                     old_rows += 1
@@ -1927,19 +1958,19 @@ def _all_anchors(root: Path, base: str | None, as_json: bool) -> int:
                 continue
             bad = [r for r in entry["rows"] if r["error"] is not None]
             if not bad:
-                print(f"{entry['spec']}: ok ({len(entry['rows'])} rows)")
+                if show_ok:
+                    print(f"{entry['spec']}: ok ({len(entry['rows'])} rows)")
                 continue
             print(f"{entry['spec']}: {len(bad)} of {len(entry['rows'])} rows do not resolve")
             for row in bad:
                 mark = " [pre-existing]" if row["preexisting"] else ""
                 print(f"  {row['label']}: {row['error']}{mark}")
-        if base is not None:
-            inherited_loads = sum(1 for e in results if e["preexisting_load_error"])
-            print(
-                f"summary: {new_load} new load failure(s), {new_rows} new row "
-                f"failure(s); already failing on {base}: {old_rows} row(s), "
-                f"{inherited_loads} spec load(s)"
-            )
+        inherited_loads = sum(1 for e in results if e["preexisting_load_error"])
+        print(
+            f"summary: {len(results)} spec(s) checked, {new_rows} new row "
+            f"failure(s), {new_load} new load failure(s), "
+            f"{old_rows + inherited_loads} pre-existing failure(s)"
+        )
     if new_load:
         return 2
     return 1 if new_rows else 0

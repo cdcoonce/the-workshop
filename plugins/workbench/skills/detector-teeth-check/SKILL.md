@@ -79,7 +79,13 @@ fails to load (bad JSON, a missing key): exit 0 every row resolves or there are
 no specs, 1 a row fails, 2 a spec fails to load or the run is refused (2 wins
 over 1). `--base REV` (only with `--all-anchors`) reads the same check at REV
 from git objects and prints failures REV also has as `pre-existing`; the exit
-code then counts only new ones. `--json` prints one object per spec.
+code then counts only new ones. A row's failure is excused by one failure of
+the same (spec, label, find) on REV, so a duplicate that went stale since is
+new; targets are read relative to the git top level, and a target outside the
+repository has no base state, so it counts as new. Text output lists only
+failing specs, then ends with one `summary:` line (specs checked, new row
+failures, new load failures, pre-existing failures). `--json` prints one
+object per spec.
 
 `--recover` also runs no suite: it undoes a mutant a
 SIGKILLed run left in the spec's targets (see **Safety**) and exits 0, or 2 if
