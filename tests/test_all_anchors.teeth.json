@@ -193,10 +193,10 @@
       "label": "24 [control] text layout is unspecified",
       "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
       "oracle": "real",
-      "find": "print(f\"{entry['spec']}: ok ({len(entry['rows'])} rows)\")",
-      "replace": "print(f\"{entry['spec']}:      ok ({len(entry['rows'])} rows)\")",
+      "find": "print(f\"{entry['spec']}: {len(bad)} of {len(entry['rows'])} rows do not resolve\")",
+      "replace": "print(f\"{entry['spec']}:      {len(bad)} of {len(entry['rows'])} rows do not resolve\")",
       "expect": "survived",
-      "why": "Padding between the spec path and the status word is unspecified by the spec; tests match on facts, not column layout."
+      "why": "Padding between the spec path and the failing-row count is unspecified by the spec; tests match on facts, not column layout."
     }
   ]
 }
