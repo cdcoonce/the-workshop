@@ -1745,10 +1745,223 @@ def _positive_seconds(text: str) -> float:
     return seconds
 
 
+# ---------------------------------------------------------------------------
+# --all-anchors: every committed spec's anchors, nothing run, nothing written
+# ---------------------------------------------------------------------------
+
+_SPEC_PATHSPECS = (":(glob)**/*.teeth.json", ":(glob)**/teeth-spec-*.json")
+
+
+class _AllAnchorsRefused(Exception):
+    """The all-specs check cannot run at all (not a repository, bad base)."""
+
+
+def _git_out(args: list[str], cwd: Path) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(["git", *args], cwd=cwd, capture_output=True)
+    except OSError as exc:
+        raise _AllAnchorsRefused(f"could not run git: {exc}") from None
+
+
+def _discover_specs(root: Path) -> list[str]:
+    """Return root-relative paths of tracked specs, read from the git index."""
+    if not root.is_dir():
+        raise _AllAnchorsRefused(f"{root} is not a directory")
+    done = _git_out(["ls-files", "-z", "--", *_SPEC_PATHSPECS], root)
+    if done.returncode != 0:
+        reason = done.stderr.decode("utf-8", "replace").strip()
+        raise _AllAnchorsRefused(
+            f"git ls-files failed in {root}: {reason or done.returncode}"
+        )
+    names = done.stdout.decode("utf-8", "replace").split("\0")
+    return sorted(n for n in names if n)
+
+
+def _parse_spec_text(text: str, base: Path) -> Spec:
+    """Parse spec JSON from untrusted text; every defect is a ``SpecError``.
+
+    ``load_spec`` lets malformed JSON and missing keys escape as tracebacks,
+    which the single-spec modes keep; an all-specs run must name the spec
+    instead of dying on it.
+    """
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise SpecError(f"not valid JSON: {exc}") from None
+    if not isinstance(data, dict):
+        raise SpecError("top level is not a JSON object")
+    for key in ("test_command", "mutants"):
+        if key not in data:
+            raise SpecError(f"missing required key {key!r}")
+    rows = data["mutants"]
+    if not isinstance(rows, list):
+        raise SpecError("'mutants' is not a list")
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            raise SpecError(f"mutant #{index} is not an object")
+        for key in ("label", "file", "find", "replace"):
+            if key in row and not isinstance(row[key], str):
+                raise SpecError(f"mutant #{index} key {key!r} is not a string")
+    try:
+        return Spec(
+            test_command=data["test_command"],
+            collect_command=data.get("collect_command"),
+            runner=_read_runner(data),
+            mutants=[_build_mutation(m, base) for m in rows],
+        )
+    except SpecError:
+        raise
+    except (KeyError, TypeError, ValueError, AttributeError, OSError) as exc:
+        raise SpecError(f"malformed spec ({type(exc).__name__}: {exc})") from None
+
+
+def _load_current(root: Path, rel: str) -> Spec:
+    path = root / rel
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SpecError(f"cannot read spec: {exc}") from None
+    return _parse_spec_text(text, path.parent)
+
+
+def _git_blob(root: Path, rev: str, rel: str) -> bytes | None:
+    """Return *rel* as committed at *rev*, or None when absent there."""
+    done = _git_out(["show", f"{rev}:./{rel}"], root)
+    return done.stdout if done.returncode == 0 else None
+
+
+def _base_state(
+    root: Path, rev: str, rel: str
+) -> tuple[str | None, set[tuple[str, str]]]:
+    """Return (load error on *rev* or None, failing (label, find) pairs there).
+
+    Read from git objects only. A spec absent on *rev* has no failures and no
+    load error.
+    """
+    blob = _git_blob(root, rev, rel)
+    if blob is None:
+        return None, set()
+    try:
+        spec = _parse_spec_text(blob.decode("utf-8"), (root / rel).parent)
+    except UnicodeDecodeError:
+        return "not UTF-8", set()
+    except SpecError as exc:
+        return str(exc), set()
+    failing: set[tuple[str, str]] = set()
+    resolved_root = root.resolve()
+    for mutant in spec.mutants:
+        try:
+            target = mutant.path.relative_to(resolved_root).as_posix()
+        except ValueError:
+            continue  # outside the tree: cannot be read from git objects
+        raw = _git_blob(root, rev, target)
+        try:
+            if raw is None:
+                raise ValueError("file not found")
+            apply_mutation(raw.decode("utf-8"), mutant.find, mutant.replace)
+        except ValueError:  # also UnicodeDecodeError
+            failing.add((mutant.label, mutant.find))
+    return None, failing
+
+
+def _all_anchors(root: Path, base: str | None, as_json: bool) -> int:
+    """Check every tracked spec's anchors; see ``--all-anchors``."""
+    try:
+        specs = _discover_specs(root)
+        if base is not None:
+            done = _git_out(["rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"], root)
+            if done.returncode != 0:
+                raise _AllAnchorsRefused(f"--base {base!r} is not a commit")
+    except _AllAnchorsRefused as exc:
+        print(f"refusing to run: {exc}", file=sys.stderr)
+        return 2
+    if not specs:
+        print("[]" if as_json else "no teeth specs found")
+        return 0
+
+    results: list[dict] = []
+    new_load = new_rows = old_rows = 0
+    for rel in specs:
+        entry: dict = {
+            "spec": rel,
+            "load_error": None,
+            "preexisting_load_error": False,
+            "rows": [],
+        }
+        base_error: str | None = None
+        base_failing: set[tuple[str, str]] = set()
+        if base is not None:
+            base_error, base_failing = _base_state(root, base, rel)
+        try:
+            spec = _load_current(root, rel)
+        except SpecError as exc:
+            entry["load_error"] = str(exc)
+            entry["preexisting_load_error"] = base is not None and base_error is not None
+            if not entry["preexisting_load_error"]:
+                new_load += 1
+            results.append(entry)
+            continue
+        finds = {m.label: [] for m in spec.mutants}
+        for mutant in spec.mutants:
+            finds[mutant.label].append(mutant.find)
+        seen: dict[str, int] = {}
+        for label, error in check_anchors(spec):
+            find = finds[label][seen.get(label, 0)]
+            seen[label] = seen.get(label, 0) + 1
+            old = error is not None and (label, find) in base_failing
+            if error is not None:
+                if old:
+                    old_rows += 1
+                else:
+                    new_rows += 1
+            entry["rows"].append({"label": label, "error": error, "preexisting": old})
+        results.append(entry)
+
+    if as_json:
+        print(json.dumps(results, indent=2))
+    else:
+        for entry in results:
+            if entry["load_error"] is not None:
+                mark = " [pre-existing]" if entry["preexisting_load_error"] else ""
+                print(f"{entry['spec']}: LOAD FAILED: {entry['load_error']}{mark}")
+                continue
+            bad = [r for r in entry["rows"] if r["error"] is not None]
+            if not bad:
+                print(f"{entry['spec']}: ok ({len(entry['rows'])} rows)")
+                continue
+            print(f"{entry['spec']}: {len(bad)} of {len(entry['rows'])} rows do not resolve")
+            for row in bad:
+                mark = " [pre-existing]" if row["preexisting"] else ""
+                print(f"  {row['label']}: {row['error']}{mark}")
+        if base is not None:
+            inherited_loads = sum(1 for e in results if e["preexisting_load_error"])
+            print(
+                f"summary: {new_load} new load failure(s), {new_rows} new row "
+                f"failure(s); already failing on {base}: {old_rows} row(s), "
+                f"{inherited_loads} spec load(s)"
+            )
+    if new_load:
+        return 2
+    return 1 if new_rows else 0
+
+
 def _main(argv: list[str] | None) -> int:
     started = time.monotonic()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("spec", type=Path, help="JSON spec file")
+    parser.add_argument(
+        "spec",
+        type=Path,
+        nargs="?",
+        help="JSON spec file (with --all-anchors: the repository root, default .)",
+    )
+    parser.add_argument(
+        "--base",
+        metavar="REV",
+        help=(
+            "with --all-anchors: report failures that REV also has as "
+            "pre-existing and exit on new ones only"
+        ),
+    )
     parser.add_argument(
         "--json", action="store_true", help="emit machine-readable JSON instead"
     )
@@ -1761,6 +1974,16 @@ def _main(argv: list[str] | None) -> int:
         help=(
             "verify every mutant's anchor resolves against its file and "
             "exit — no baseline, no test command, no writes"
+        ),
+    )
+    mode.add_argument(
+        "--all-anchors",
+        action="store_true",
+        help=(
+            "resolve every row's anchor in every tracked teeth spec "
+            "(*.teeth.json, teeth-spec-*.json) under the root; runs no test "
+            "command and writes nothing. Exit 0 all resolve, 1 a row fails, "
+            "2 a spec fails to load"
         ),
     )
     mode.add_argument(
@@ -1798,6 +2021,14 @@ def _main(argv: list[str] | None) -> int:
         ),
     )
     args = parser.parse_args(argv)
+
+    if args.base is not None and not args.all_anchors:
+        print("refusing to run: --base needs --all-anchors", file=sys.stderr)
+        return 2
+    if args.all_anchors:
+        return _all_anchors(args.spec or Path("."), args.base, args.json)
+    if args.spec is None:
+        parser.error("the following arguments are required: spec")
 
     try:
         spec = load_spec(args.spec)

@@ -59,7 +59,13 @@ def _write_spec(
 
 
 def _row(label: str, file: str, find: str) -> dict:
-    return {"label": label, "file": file, "find": find, "replace": "X"}
+    return {
+        "label": label,
+        "file": file,
+        "oracle": "real",
+        "find": find,
+        "replace": "X",
+    }
 
 
 def _run(root: Path, *args: str, cwd: Path | None = None):
