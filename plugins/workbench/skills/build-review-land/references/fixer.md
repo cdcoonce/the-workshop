@@ -33,8 +33,10 @@ commands in the foreground, output to `<log>`, then `echo rc=$?`, never through
 3. Commit the test (and any source fix) by path, conventional message. Never
    commit while a teeth run or the gate is live; read `git diff --staged` first.
 
-When every proposed test is in, run `teeth_check.py` once in full, then the
-full gate. Finish with an empty `git status` and say so.
+When every proposed test is in, run `teeth_check.py` once in full, then from the
+repository root run `uv run python <path to>/teeth_check.py --all-anchors --base origin/<base>`.
+For a row of another spec that its changes broke, report it as a finding; do not
+re-anchor it. Then the full gate. Finish with an empty `git status` and say so.
 
 ## Report: one PR comment, posted with `gh pr comment <pr number> --body-file`
 
@@ -47,6 +49,7 @@ full gate. Finish with an empty `git status` and say so.
 
 Defects fixed: <one line each, with the commit SHA, or "none">
 Full teeth run: <k> killed of <n>, <c> controls survived as expected.
+Other specs: <rows of other specs this round broke, as findings, or "none">; <p> pre-existing.
 Gate: <command> rc=<n>, <count> tests.
 ```
 
