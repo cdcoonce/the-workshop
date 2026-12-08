@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Interviews the user like a business analyst to shape a fuzzy idea into a direction before any plan, PRD, or code exists. Use when the user wants to brainstorm, explore approaches, or has a goal but no solution yet.
+description: Interviews the user like a business analyst to shape a fuzzy idea into a direction before any plan or code exists. Use when the user wants to brainstorm, explore approaches, or has a goal but no solution yet.
 ---
 
 # Brainstorm — Elicit, Then Diverge, Then Converge

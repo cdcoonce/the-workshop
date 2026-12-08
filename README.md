@@ -201,11 +201,11 @@ Each preset's `manifest.json` controls which core components to include, which t
 | Skill | Plugin | Summary |
 | --- | --- | --- |
 | `/add-the-workshop-hook` | `workshop-maintainer` | Design and ship a new hook in this repo (the-workshop) — fetch the exact event schema, write a stdlib-only fail-open script, TDD it against real subprocess+git behavior, declare its wiring so the stamper picks it up, and push to both GitHub and GitLab. |
-| `/adversarial-review` | `workbench` | Attacks finished work by trying to disprove its claims, reporting what survives. |
+| `/adversarial-review` | `workbench` | Attacks finished work by trying to disprove what it claims, reporting what survives with evidence. |
 | `/advisor-product-design` | `advisor-product-design` | Product-design and UI/UX advisor for an engineer who ships real interfaces — data apps, dashboards, mobile, web. |
 | `/advisor-product-strategy` | `advisor-product-strategy` | Product-strategy sounding board and coach for a design+PM hybrid at an early-stage startup — decision stress-testing, influence-case building, prioritization on thin evidence, and verdict-first design critique. |
 | `/blueprint` | `workbench` | Charts an effort too big for one session as a map of decision tickets, worked one ticket at a time. |
-| `/brainstorm` | `workbench` | Interviews the user like a business analyst to shape a fuzzy idea into a direction before any plan, PRD, or code exists. |
+| `/brainstorm` | `workbench` | Interviews the user like a business analyst to shape a fuzzy idea into a direction before any plan or code exists. |
 | `/build-review-land` | `workbench` | Ships one PR via a builder, a blind mutation reviewer, a RED-confirm fixer, and a pinned landing. |
 | `/chart-taste` | `workbench` | Applies chart-design taste to React data viz — a chart-type decision tree and dials for density, complexity, color restraint. |
 | `/codex-enable` | `workbench` | Vendors a Codex-functional .codex/hooks.json into a target repo so a Codex teammate gets workbench's hook protections. |
@@ -222,7 +222,7 @@ Each preset's `manifest.json` controls which core components to include, which t
 | `/dignified-python` | `workbench` | Production Python coding standards (3.10-3.13): modern type syntax, LBYL exception handling, pathlib, ABC-based interfaces. |
 | `/drain-queue` | `workbench` | Works a queue of specced issues by hand, one worker per issue, with a spec gate and review before landing. |
 | `/drill-me` | `workbench` | Closed-book multiple-choice drilling that tells a recall gap apart from a comprehension gap. |
-| `/explain` | `workbench` | Explain something briefly in chat (eli5) or build a one-page visual HTML summary of a session, branch, or MR. |
+| `/explain` | `workbench` | Explain something briefly in chat (eli5) or build a visual HTML summary of a session, branch, or MR. |
 | `/finish-branch` | `workbench` | Use when implementation is complete, all tests pass, and you need to decide how to integrate a finished development branch — merge, open a PR, keep it, or discard it. |
 | `/github-cli` | `workbench` | GitHub CLI (gh) integration for issues, pull requests, branches, commits, and Actions workflows from the terminal. |
 | `/github-pr-land` | `workbench` | Lands a GitHub PR only at a CI-tested head: refreshes a moved base, re-gates, waits on that exact SHA, merges pinned. |

@@ -1,8 +1,8 @@
 ---
 name: adversarial-review
 description: >
-  Attacks finished work by trying to disprove its claims, reporting what
-  survives. Use when the user says "attack this" or "try to break
+  Attacks finished work by trying to disprove what it claims, reporting what
+  survives with evidence. Use when the user says "attack this" or "try to break
   this", or wants a hostile pass before shipping, merging, or trusting a
   claimed-done result.
 ---

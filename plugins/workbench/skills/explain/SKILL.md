@@ -1,9 +1,9 @@
 ---
 name: explain
 description: >-
-  Explain something briefly in chat (eli5) or build a one-page visual HTML
-  summary of a session, branch, or MR. Use for eli5/plain-english
-  asks and summary, recap, or status page asks. Not vault wrap-up/handoff or
+  Explain something briefly in chat (eli5) or build a visual HTML
+  summary of a session, branch, or MR. Use for eli5/plain-english,
+  summary, recap, or status page asks. Not vault wrap-up/handoff or
   transcript-notes.
 ---
 
