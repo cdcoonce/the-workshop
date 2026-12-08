@@ -1,6 +1,6 @@
 ---
 name: gitlab-mr-create
-description: Create GitLab merge requests with `glab` — into `dev` a conventional-commit title (`HEAD` subject or a title file), into `staging` and `main` a title file; descriptions keep real newlines; both read back. Use whenever creating a GitLab merge request.
+description: Create GitLab merge requests with `glab`: into `dev` a conventional-commit title (`HEAD` subject or title file), into `staging` and `main` a title file; real newlines in descriptions. Use whenever creating a GitLab merge request.
 ---
 
 # GitLab MR creation
