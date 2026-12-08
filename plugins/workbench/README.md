@@ -19,8 +19,8 @@ The complete Workshop toolkit — every skill, agent, methodology doc, and safet
 | --- | --- |
 | `/adversarial-review` | Attacks finished work by trying to disprove what it claims, reporting what survives with evidence. |
 | `/blueprint` | Charts an effort too big for one session as a map of decision tickets, worked one ticket at a time. |
-| `/brainstorm` | Interviews the user like a business analyst to shape a fuzzy idea into a committed direction before any plan, PRD, or code exists. |
-| `/build-review-land` | Ships one PR via a builder, a blind mutation reviewer who commits a re-runnable teeth spec, a RED-confirm fixer, and a pinned landing. |
+| `/brainstorm` | Interviews the user like a business analyst to shape a fuzzy idea into a direction before any plan or code exists. |
+| `/build-review-land` | Ships one PR via a builder, a blind mutation reviewer, a RED-confirm fixer, and a pinned landing. |
 | `/chart-taste` | Applies chart-design taste to React data viz — a chart-type decision tree and dials for density, complexity, color restraint. |
 | `/codex-enable` | Vendors a Codex-functional .codex/hooks.json into a target repo so a Codex teammate gets workbench's hook protections. |
 | `/commit` | Stages and commits changes using enforced conventional commit style with atomic, well-scoped commits. |
@@ -36,16 +36,17 @@ The complete Workshop toolkit — every skill, agent, methodology doc, and safet
 | `/dignified-python` | Production Python coding standards (3.10-3.13): modern type syntax, LBYL exception handling, pathlib, ABC-based interfaces. |
 | `/drain-queue` | Works a queue of specced issues by hand, one worker per issue, with a spec gate and review before landing. |
 | `/drill-me` | Closed-book multiple-choice drilling that tells a recall gap apart from a comprehension gap. |
-| `/explain` | Explain something briefly in chat (eli5) or build a one-page visual HTML summary of a session, branch, work tree, or MR. |
+| `/explain` | Explain something briefly in chat (eli5) or build a visual HTML summary of a session, branch, or MR. |
 | `/finish-branch` | Use when implementation is complete, all tests pass, and you need to decide how to integrate a finished development branch — merge, open a PR, keep it, or discard it. |
 | `/github-cli` | GitHub CLI (gh) integration for issues, pull requests, branches, commits, and Actions workflows from the terminal. |
 | `/github-pr-land` | Lands a GitHub PR only at a CI-tested head: refreshes a moved base, re-gates, waits on that exact SHA, merges pinned. |
 | `/gitlab-ci-watch` | Watches GitLab CI until a pushed commit, MR, or integration branch reaches a terminal state. |
 | `/gitlab-cli` | GitLab CLI (glab) for issues, MR review, and CI/CD pipelines. |
-| `/gitlab-mr-create` | Create GitLab merge requests with `glab` — into `dev` a conventional-commit title (`HEAD` subject or a title file), into `staging` and `main` a title file; descriptions keep real newlines; both read back. |
+| `/gitlab-mr-create` | Create GitLab merge requests with `glab`: into `dev` a conventional-commit title (`HEAD` subject or title file), into `staging` and `main` a title file; real newlines in descriptions. |
 | `/gitlab-promotion-flow` | Integration and promotion policy for Clearway GitLab data repos (Dagster, dbt, ingestion). |
 | `/grill-me` | Interview the user relentlessly about a plan or design until reaching shared understanding, resolving each branch of the decision tree. |
 | `/hold-scan` | Checks whether anyone recorded that a PR or MR must not land: thread text, afk:hold labels, and an optional notes vault. |
+| `/jira-items` | Create Jira items consistently, singly or from a task list. |
 | `/live-view-simulate-diff` | Simulates a proposed change to a live Snowflake view read-only and diffs it against the deployed output with float tolerance. |
 | `/measure-before-landing` | Run a two-arm comparison that leaves a committed ledger: prereg enforced, fixture fingerprinted, arms bracketed A-B-A, exact sign test and MDE reported. |
 | `/mr-merge-order` | Computes a pairwise conflict matrix with git merge-tree and recommends a merge order by rebase cost. |

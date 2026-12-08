@@ -1,6 +1,6 @@
 ---
 name: build-review-land
-description: Ships one PR via a builder, a blind mutation reviewer who commits a re-runnable teeth spec, a RED-confirm fixer, and a pinned landing. Use for "worker-per-PR + mutation review", "build this PR with a worker and a reviewer", or the skywatch recipe.
+description: Ships one PR via a builder, a blind mutation reviewer, a RED-confirm fixer, and a pinned landing. Use for "worker-per-PR + mutation review", "build this PR with a worker and a reviewer", or the skywatch recipe.
 ---
 
 # build-review-land
