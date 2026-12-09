@@ -46,7 +46,7 @@ The complete Workshop toolkit — every skill, agent, methodology doc, and safet
 | `/gitlab-promotion-flow` | Integration and promotion policy for Clearway GitLab data repos (Dagster, dbt, ingestion). |
 | `/grill-me` | Interview the user relentlessly about a plan or design until reaching shared understanding, resolving each branch of the decision tree. |
 | `/hold-scan` | Checks whether anyone recorded that a PR or MR must not land: thread text, afk:hold labels, and an optional notes vault. |
-| `/jira-items` | Create Jira items consistently, singly or from a task list. |
+| `/jira-items` | Create, comment on or move Jira items consistently. |
 | `/live-view-simulate-diff` | Simulates a proposed change to a live Snowflake view read-only and diffs it against the deployed output with float tolerance. |
 | `/measure-before-landing` | Run a two-arm comparison that leaves a committed ledger: prereg enforced, fixture fingerprinted, arms bracketed A-B-A, exact sign test and MDE reported. |
 | `/mr-merge-order` | Computes a pairwise conflict matrix with git merge-tree and recommends a merge order by rebase cost. |

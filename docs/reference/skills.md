@@ -42,7 +42,7 @@ Every skill served from `plugins/`, parsed from each skill's `SKILL.md` frontmat
 | `/grill-me` | `workbench` | Interview the user relentlessly about a plan or design until reaching shared understanding, resolving each branch of the decision tree. |
 | `/hold-scan` | `workbench` | Checks whether anyone recorded that a PR or MR must not land: thread text, afk:hold labels, and an optional notes vault. |
 | `/improve-skill` | `workshop-maintainer` | Use when user says "improve skill", "benchmark skill", "make skill better", or invokes /improve-skill to raise a skill's benchmark pass rate before merging a PR. |
-| `/jira-items` | `workbench` | Create Jira items consistently, singly or from a task list. |
+| `/jira-items` | `workbench` | Create, comment on or move Jira items consistently. |
 | `/live-view-simulate-diff` | `workbench` | Simulates a proposed change to a live Snowflake view read-only and diffs it against the deployed output with float tolerance. |
 | `/measure-before-landing` | `workbench` | Run a two-arm comparison that leaves a committed ledger: prereg enforced, fixture fingerprinted, arms bracketed A-B-A, exact sign test and MDE reported. |
 | `/mr-merge-order` | `workbench` | Computes a pairwise conflict matrix with git merge-tree and recommends a merge order by rebase cost. |
@@ -302,7 +302,7 @@ Use when user says "improve skill", "benchmark skill", "make skill better", or i
 
 *`workbench` plugin*
 
-Create Jira items consistently, singly or from a task list. Use when asked to add a Jira item or ticket, or put tasks in Jira.
+Create, comment on or move Jira items consistently. Use when asked to add a Jira item or ticket, put tasks in Jira or comment on one.
 
 ### `/live-view-simulate-diff`
 

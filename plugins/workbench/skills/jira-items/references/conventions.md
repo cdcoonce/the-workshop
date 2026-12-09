@@ -43,4 +43,4 @@ The requester, resolved from the connector's user info, unless the request names
 
 - `parent` on create links a Story, Task or Bug to its epic and a Subtask to its parent (confirmed by search; the response itself omits it).
 - Labels and `duedate` go in `additional_fields`. The Subtask type name is `Subtask`.
-- New issues land in the project's default status. Moving them is out of scope.
+- New issues land in the project's default status. Move one only when asked, per `comments.md`.
