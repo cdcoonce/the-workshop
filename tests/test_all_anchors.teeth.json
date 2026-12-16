@@ -29,18 +29,18 @@
   ],
   "mutants": [
     {
-      "label": "1 A1 discovery includes teeth-spec-*.json",
+      "label": "1 A1 teeth-spec-*.json is always a spec",
       "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
       "oracle": "real",
-      "find": "_SPEC_PATHSPECS = (\":(glob)**/*.teeth.json\", \":(glob)**/teeth-spec-*.json\")",
-      "replace": "_SPEC_PATHSPECS = (\":(glob)**/*.teeth.json\",)"
+      "find": "_SPEC_NAMES = (\"*.teeth.json\", \"teeth-spec-*.json\")",
+      "replace": "_SPEC_NAMES = (\"*.teeth.json\",)"
     },
     {
       "label": "2 A1 discovery reads the index, not the filesystem",
       "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
       "oracle": "real",
-      "find": "[\"ls-files\", \"-z\", \"--\", *_SPEC_PATHSPECS]",
-      "replace": "[\"ls-files\", \"-z\", \"--cached\", \"--others\", \"--exclude-standard\", \"--\", *_SPEC_PATHSPECS]"
+      "find": "[\"ls-files\", \"-z\", \"--\", \":(glob)**/*.json\"]",
+      "replace": "[\"ls-files\", \"-z\", \"--cached\", \"--others\", \"--exclude-standard\", \"--\", \":(glob)**/*.json\"]"
     },
     {
       "label": "3 A2 no specs exits 0",
@@ -188,6 +188,69 @@
       "oracle": "real",
       "find": "\nOther specs: <rows re-anchored (spec, label, result), or \"none\">; <p> pre-existing.",
       "replace": ""
+    },
+    {
+      "label": "25 a spec outside a teeth path is found by content",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "if len(found) == len(_SPEC_KEYS) or (candidate and found):",
+      "replace": "if candidate and found:"
+    },
+    {
+      "label": "26 a plain .json spec under teeth/ is checked",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "\":(glob)**/*.json\"]",
+      "replace": "\":(glob)**/*.teeth.json\", \":(glob)**/teeth-spec-*.json\"]"
+    },
+    {
+      "label": "27 one key outside a teeth path is not a spec",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "or (candidate and found):",
+      "replace": "or found:"
+    },
+    {
+      "label": "28 one key at a teeth path is a broken spec",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "or (candidate and found):",
+      "replace": "or False:"
+    },
+    {
+      "label": "29 unreadable JSON at a teeth path is a load failure",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "        return candidate, None\n",
+      "replace": "        return False, None\n"
+    },
+    {
+      "label": "30 unreadable JSON elsewhere is ignored",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "        if not candidate and b'\"mutants\"' not in raw:\n            return False, None  # cannot be a spec: skip the parse\n        data = json.loads(raw)\n    except (OSError, ValueError, RecursionError):\n        return candidate, None",
+      "replace": "        data = json.loads(raw)\n    except (OSError, ValueError, RecursionError):\n        return True, None"
+    },
+    {
+      "label": "31 skipped candidates are collected",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "            skipped.append((rel, reason))",
+      "replace": "            pass"
+    },
+    {
+      "label": "32 only teeth paths are named as skipped",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "\"no test_command or mutants key\" if candidate else None",
+      "replace": "\"no test_command or mutants key\""
+    },
+    {
+      "label": "33 --json names skips on stderr",
+      "file": "../plugins/workbench/skills/detector-teeth-check/scripts/teeth_check.py",
+      "oracle": "real",
+      "find": "file=sys.stderr if as_json else sys.stdout",
+      "replace": "file=sys.stdout"
     },
     {
       "label": "24 [control] text layout is unspecified",
