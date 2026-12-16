@@ -21,4 +21,6 @@ def test_all_anchors_discovery_matches_check_teeth_anchors_find_specs() -> None:
     gate = _load("check_teeth_anchors_agreement", REPO_ROOT / "scripts/check_teeth_anchors.py")
     expected = sorted(p.relative_to(REPO_ROOT).as_posix() for p in gate.find_specs(REPO_ROOT))
     assert expected, "this repository tracks teeth specs"
-    assert teeth._discover_specs(REPO_ROOT) == expected
+    specs, skipped = teeth._discover_specs(REPO_ROOT)
+    assert specs == expected
+    assert skipped == []

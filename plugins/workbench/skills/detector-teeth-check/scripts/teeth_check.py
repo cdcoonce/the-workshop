@@ -70,6 +70,7 @@ import base64
 import collections
 import contextlib
 import dataclasses
+import fnmatch
 import hashlib
 import json
 import os
@@ -1750,7 +1751,8 @@ def _positive_seconds(text: str) -> float:
 # --all-anchors: every committed spec's anchors, nothing run, nothing written
 # ---------------------------------------------------------------------------
 
-_SPEC_PATHSPECS = (":(glob)**/*.teeth.json", ":(glob)**/teeth-spec-*.json")
+_SPEC_NAMES = ("*.teeth.json", "teeth-spec-*.json")
+_SPEC_KEYS = ("test_command", "mutants")
 
 
 class _AllAnchorsRefused(Exception):
@@ -1764,18 +1766,54 @@ def _git_out(args: list[str], cwd: Path) -> subprocess.CompletedProcess:
         raise _AllAnchorsRefused(f"could not run git: {exc}") from None
 
 
-def _discover_specs(root: Path) -> list[str]:
-    """Return root-relative paths of tracked specs, read from the git index."""
+def _classify_json(root: Path, rel: str) -> tuple[bool, str | None]:
+    """Return (is a spec, why a teeth-named candidate is not one).
+
+    A conventional name is always a spec. Any other file is one when it holds
+    both spec keys. A path that says "teeth" is held to more: if it cannot be
+    read, or holds only one key, it counts as a spec so that loading it fails
+    by name, and if it holds neither key the caller reports the skip.
+    """
+    if any(fnmatch.fnmatchcase(rel.rsplit("/", 1)[-1], n) for n in _SPEC_NAMES):
+        return True, None
+    candidate = "teeth" in rel.lower()
+    try:
+        raw = (root / rel).read_bytes()
+        if not candidate and b'"mutants"' not in raw:
+            return False, None  # cannot be a spec: skip the parse
+        data = json.loads(raw)
+    except (OSError, ValueError, RecursionError):
+        return candidate, None
+    found = [k for k in _SPEC_KEYS if isinstance(data, dict) and k in data]
+    if len(found) == len(_SPEC_KEYS) or (candidate and found):
+        return True, None
+    return False, "no test_command or mutants key" if candidate else None
+
+
+def _discover_specs(root: Path) -> tuple[list[str], list[tuple[str, str]]]:
+    """Return tracked specs and the (path, reason) of each skipped candidate.
+
+    Paths are root-relative and come from the git index. Names alone missed
+    every spec a repository named its own way, so content decides.
+    """
     if not root.is_dir():
         raise _AllAnchorsRefused(f"{root} is not a directory")
-    done = _git_out(["ls-files", "-z", "--", *_SPEC_PATHSPECS], root)
+    done = _git_out(["ls-files", "-z", "--", ":(glob)**/*.json"], root)
     if done.returncode != 0:
         reason = done.stderr.decode("utf-8", "replace").strip()
         raise _AllAnchorsRefused(
             f"git ls-files failed in {root}: {reason or done.returncode}"
         )
     names = done.stdout.decode("utf-8", "replace").split("\0")
-    return sorted(n for n in names if n)
+    specs: list[str] = []
+    skipped: list[tuple[str, str]] = []
+    for rel in sorted(n for n in names if n):
+        is_spec, reason = _classify_json(root, rel)
+        if is_spec:
+            specs.append(rel)
+        elif reason is not None:
+            skipped.append((rel, reason))
+    return specs, skipped
 
 
 def _parse_spec_text(text: str, base: Path) -> Spec:
@@ -1886,11 +1924,12 @@ def _base_state(
 def _all_anchors(root: Path, base: str | None, as_json: bool) -> int:
     """Check every tracked spec's anchors; see ``--all-anchors``.
 
-    Text output lists failing specs only and ends with a summary line.
+    Text output lists failing specs and skipped candidates only, and ends with
+    a summary line. ``--json`` names skipped candidates on stderr.
     """
     top = root
     try:
-        specs = _discover_specs(root)
+        specs, skipped = _discover_specs(root)
         if base is not None:
             top = _git_top(root)
             done = _git_out(["rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"], root)
@@ -1899,6 +1938,11 @@ def _all_anchors(root: Path, base: str | None, as_json: bool) -> int:
     except _AllAnchorsRefused as exc:
         print(f"refusing to run: {exc}", file=sys.stderr)
         return 2
+    for rel, reason in skipped:
+        print(
+            f"skipped (not a teeth spec): {rel}: {reason}",
+            file=sys.stderr if as_json else sys.stdout,
+        )
     if not specs:
         print("[]" if as_json else "no teeth specs found")
         return 0
@@ -1964,7 +2008,8 @@ def _all_anchors(root: Path, base: str | None, as_json: bool) -> int:
         print(
             f"summary: {len(results)} spec(s) checked, {new_rows} new row "
             f"failure(s), {new_load} new load failure(s), "
-            f"{old_rows + inherited_loads} pre-existing failure(s)"
+            f"{old_rows + inherited_loads} pre-existing failure(s), "
+            f"{len(skipped)} candidate(s) skipped"
         )
     if new_load:
         return 2
@@ -2007,9 +2052,10 @@ def _main(argv: list[str] | None) -> int:
         action="store_true",
         help=(
             "resolve every row's anchor in every tracked teeth spec "
-            "(*.teeth.json, teeth-spec-*.json) under the root; runs no test "
-            "command and writes nothing. Exit 0 all resolve, 1 a row fails, "
-            "2 a spec fails to load"
+            "under the root (*.teeth.json, teeth-spec-*.json, and any other "
+            ".json holding test_command and mutants); names each teeth-named "
+            ".json it skips; runs no test command and writes nothing. "
+            "Exit 0 all resolve, 1 a row fails, 2 a spec fails to load"
         ),
     )
     mode.add_argument(

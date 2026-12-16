@@ -507,3 +507,109 @@ def test_text_summary_line_carries_the_counts_of_specs_new_row_new_load_and_pre_
     assert "1 new row failure(s)" in last
     assert "1 new load failure(s)" in last
     assert "1 pre-existing failure(s)" in last
+
+
+def test_a_drifted_anchor_in_a_plain_json_spec_under_a_teeth_directory_exits_one(
+    tmp_path,
+):
+    root = _repo_with_source(tmp_path)
+    _write_spec(root, "tests/teeth/api.json", [_row("drifted", "../../src.py", "nope")])
+    _commit(root)
+    done = _run(root, "--all-anchors")
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "tests/teeth/api.json" in done.stdout and "drifted" in done.stdout
+
+
+def test_a_tracked_spec_is_found_by_its_content_whatever_its_name(tmp_path):
+    root = _repo_with_source(tmp_path)
+    _write_spec(root, "tests/teeth_x.json", [_row("prefixed", "../src.py", "nope")])
+    _write_spec(root, "tests/mutation.json", [_row("plain", "../src.py", "nada")])
+    _commit(root)
+    done = _run(root, "--all-anchors")
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "prefixed" in done.stdout and "plain" in done.stdout
+    assert "2 spec(s) checked" in done.stdout
+
+
+def test_json_that_is_not_a_spec_is_not_checked_and_only_teeth_paths_are_named(
+    tmp_path,
+):
+    root = _repo_with_source(tmp_path)
+    _write_spec(root, "a.teeth.json", [_row("r", "src.py", "alpha = 1")])
+    (root / "teeth").mkdir()
+    (root / "teeth/report.json").write_text('{"killed": 3}')
+    (root / "teeth/rows.json").write_text("[1]")
+    (root / "package.json").write_text('{"name": "x"}')
+    (root / "tsconfig.json").write_text("{ // comments\n}")
+    (root / "genes.json").write_text('{"mutants": ["brca1"]}')
+    _commit(root)
+    done = _run(root, "--all-anchors")
+    assert done.returncode == 0, done.stdout + done.stderr
+    skipped = [ln for ln in done.stdout.splitlines() if ln.startswith("skipped")]
+    assert len(skipped) == 2, done.stdout
+    assert any("teeth/report.json" in ln for ln in skipped)
+    assert any("teeth/rows.json" in ln for ln in skipped)
+    last = done.stdout.strip().splitlines()[-1]
+    assert "1 spec(s) checked" in last
+    assert "2 candidate(s) skipped" in last
+
+
+def test_skipped_candidates_are_named_even_when_no_spec_is_found(tmp_path):
+    root = _repo_with_source(tmp_path)
+    (root / "teeth").mkdir()
+    (root / "teeth/report.json").write_text('{"killed": 3}')
+    _commit(root)
+    done = _run(root, "--all-anchors")
+    assert done.returncode == 0
+    assert "no teeth specs found" in done.stdout
+    assert "teeth/report.json" in done.stdout
+
+
+def test_a_broken_spec_at_a_teeth_path_fails_to_load_instead_of_being_skipped(
+    tmp_path,
+):
+    root = _repo_with_source(tmp_path)
+    (root / "teeth").mkdir()
+    (root / "teeth/unparsable.json").write_text("{not json")
+    (root / "teeth/nocommand.json").write_text('{"mutants": []}')
+    (root / "teeth/nomutants.json").write_text('{"test_command": ["x"]}')
+    _commit(root)
+    done = _run(root, "--all-anchors")
+    assert done.returncode == 2, done.stdout + done.stderr
+    for name in ("unparsable", "nocommand", "nomutants"):
+        assert f"teeth/{name}.json: LOAD FAILED" in done.stdout
+
+
+def test_json_mode_keeps_stdout_an_array_and_names_skipped_candidates_on_stderr(
+    tmp_path,
+):
+    root = _repo_with_source(tmp_path)
+    _write_spec(root, "teeth/api.json", [_row("r", "../src.py", "alpha = 1")])
+    (root / "teeth/report.json").write_text('{"killed": 3}')
+    _commit(root)
+    done = _run(root, "--all-anchors", "--json")
+    assert done.returncode == 0
+    assert [d["spec"] for d in json.loads(done.stdout)] == ["teeth/api.json"]
+    assert "teeth/report.json" in done.stderr
+
+
+def test_base_excuses_inherited_drift_in_a_plain_json_spec(tmp_path):
+    root = _repo_with_source(tmp_path)
+    _write_spec(root, "teeth/api.json", [_row("old", "../src.py", "nope")])
+    base = _commit(root, "base")
+    (root / "unrelated.txt").write_text("x")
+    _commit(root, "head")
+    done = _run(root, "--all-anchors", "--base", base)
+    assert done.returncode == 0, done.stdout
+    assert "1 pre-existing failure(s)" in done.stdout
+
+
+def test_a_conventionally_named_file_with_no_spec_keys_fails_to_load(tmp_path):
+    root = _repo_with_source(tmp_path)
+    (root / "x.teeth.json").write_text("{}")
+    (root / "teeth-spec-y.json").write_text("{}")
+    _commit(root)
+    done = _run(root, "--all-anchors")
+    assert done.returncode == 2, done.stdout + done.stderr
+    assert "x.teeth.json: LOAD FAILED" in done.stdout
+    assert "teeth-spec-y.json: LOAD FAILED" in done.stdout

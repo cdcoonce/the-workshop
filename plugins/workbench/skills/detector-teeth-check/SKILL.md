@@ -73,7 +73,11 @@ rebuilds the table by hand. Run it wherever the repo already runs something
 fast, and the spec breaks while its author still has the context.
 
 `--all-anchors [ROOT]` does the same for every spec the git index tracks under
-ROOT (default: the current directory; `*.teeth.json` and `teeth-spec-*.json`).
+ROOT (default: the current directory): `*.teeth.json`, `teeth-spec-*.json`, and
+any other `.json` whose top level holds both `test_command` and `mutants`. A
+`.json` with "teeth" in its path is never dropped silently: with one of those
+keys, or unreadable, it is a load failure; with neither it is named on a
+`skipped` line (stderr under `--json`) and does not change the exit code.
 It runs nothing, writes nothing, and names each stale row and each spec that
 fails to load (bad JSON, a missing key): exit 0 every row resolves or there are
 no specs, 1 a row fails, 2 a spec fails to load or the run is refused (2 wins
@@ -83,9 +87,9 @@ code then counts only new ones. A row's failure is excused by one failure of
 the same (spec, label, find) on REV, so a duplicate that went stale since is
 new; targets are read relative to the git top level, and a target outside the
 repository has no base state, so it counts as new. Text output lists only
-failing specs, then ends with one `summary:` line (specs checked, new row
-failures, new load failures, pre-existing failures). `--json` prints one
-object per spec.
+failing specs and skipped files, then ends with one `summary:` line (specs
+checked, new row failures, new load failures, pre-existing failures, candidates
+skipped). `--json` prints one object per spec.
 
 `--recover` also runs no suite: it undoes a mutant a
 SIGKILLed run left in the spec's targets (see **Safety**) and exits 0, or 2 if
